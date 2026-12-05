@@ -1,6 +1,6 @@
 # 0013. GitHub Actions reaches AWS through OIDC, starting with backups
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-22
 
 ## Context
