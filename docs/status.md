@@ -33,14 +33,14 @@
 
 ## Prod verification
 
-| Check               | State                                                                              | Last verified |
-| ------------------- | ---------------------------------------------------------------------------------- | ------------- |
-| Deploy of `ef55ea4` | `npm run deploy` from the laptop; full smoke check passed                          | 2026-11-16    |
-| Sign-up closed      | the keeper signed up; `POST /api/v1/auth/register` returns 403 "Sign-up is closed" | 2026-11-18    |
-| Keeper on the phone | installed the PWA, added a Tank, logged a WaterChange, cold-opened and saw it      | 2026-11-18    |
-| Deploy of `5c1cf41` | `npm run deploy` from `main` after PR #12 merged; full smoke check passed          | 2026-11-18    |
-| Rollback drill      | not done                                                                           | —             |
-| Backups             | manual `mongodump` only (runbook in `lld.md`); not yet run                         | —             |
+| Check               | State                                                                                                                                                                         | Last verified |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Deploy of `ef55ea4` | `npm run deploy` from the laptop; full smoke check passed                                                                                                                     | 2026-11-16    |
+| Sign-up closed      | the keeper signed up; `POST /api/v1/auth/register` returns 403 "Sign-up is closed"                                                                                            | 2026-11-18    |
+| Keeper on the phone | installed the PWA, added a Tank, logged a WaterChange, cold-opened and saw it                                                                                                 | 2026-11-18    |
+| Deploy of `5c1cf41` | `npm run deploy` from `main` after PR #12 merged; full smoke check passed                                                                                                     | 2026-11-18    |
+| Rollback drill      | not done                                                                                                                                                                      | —             |
+| Backups             | nightly GitHub Actions job (03:17 UTC) to `fishtank-backups-107014414355`, 30-day lifecycle; run 47517112773 passed, one object written; role limits proven by IAM simulation | 2026-12-05    |
 
 ## First phone flow — local branch verification
 
