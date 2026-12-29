@@ -1,0 +1,22 @@
+# 03: Edit or delete a WaterTest from its log
+
+Status: ready-for-agent
+Blocked by: 02
+Label: new design (retain canonical Readings during edits; reuse WaterChange confirmation and the existing WaterTest form)
+Risky: yes — owned destructive mutations, full Reading replacement and canonical temperature precision.
+Test seams: Japa HTTP with real MongoDB; Chromium against built PWA and real API.
+
+## What to build
+
+On a Tank's WaterTest log, the keeper can correct an entry or remove it. Its Trend and latest test date reflect the corrected history. Follow the [spec](../spec.md) and reuse ticket 02's confirmation behavior.
+
+## Acceptance criteria
+
+- [ ] Add nested PATCH and DELETE with the same ownership, identity, status, ordering and optional-field behavior as WaterChanges. A supplied Readings object replaces the previous map. Test removal, zero, an empty or unknown Reading set, invalid values, note clearing and untouched fields. Cover both auth transports and verify unrelated entries survive.
+- [ ] Prefill the edit form from the Tank's stored log and show the existing units. The keeper can add, change or clear a Reading while keeping at least one. Preserve the canonical number for each untouched Reading even when submitting a revised Reading map. Convert edited temperature input only. Test Fahrenheit and precision.
+- [ ] Match ticket 02's missing/loading states, edit cancellation, disabled unchanged/offline/pending save, scoped confirmation, single request, failure feedback, and lost-response refresh. Confirmed edits return to Tank detail with confirmation.
+- [ ] Refresh WaterTest history, the Tank and Dashboard after corrections. The Trend reflects the refreshed query, retains a selection that is still valid, falls back when the selected Parameter disappears, and disappears when the log is empty.
+- [ ] Browser-check edit, canceled and confirmed deletion, Reading removal, Trend fallback, latest-date fallback and the empty state. Add a focused browser assertion for unchanged Fahrenheit precision when another Reading is changed.
+- [ ] Update living design and relevant roadmap entries. Run the full verification suite. Real-phone verification through the deployed CloudFront app follows deployment.
+
+## Comments

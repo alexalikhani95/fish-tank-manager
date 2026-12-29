@@ -1,0 +1,17 @@
+# Tickets review
+
+## Finding 1 — minor: ticket 03's pattern label understates its new edit logic
+
+Ticket 03 labels the whole slice `pattern`, although its acceptance criteria introduce selective canonical Reading preservation and conversion of edited temperature input only. Ticket 02 supplies a confirmation pattern, but does not supply that WaterTest-specific edit algorithm. Label this slice `new design`, or identify the existing implementation that already provides those semantics, so the build dispatch uses the skill's intended model strength. Its `Risky: yes` label correctly requires a strong review either way.
+
+The current `web/src/screens/log-water-test.tsx` only creates entries and converts every entered temperature to Celsius. It has no existing edit or canonical-value preservation branch to copy. The chart already supplies selection fallback in `web/src/screens/water-test-trend.tsx`; that part is a pattern.
+
+## Checked without a finding
+
+- Each ticket is implementable from its own text plus the approved spec. Ticket 01 is an independently verifiable backup safety change; tickets 02 and 03 each deliver a complete API and phone correction flow rather than separate API/UI layers.
+- The dependency chain is sound: 01 must precede shipping final-WaterChange deletion, and 03 reuses 02's confirmation and correction behavior. No later ticket is a hidden prerequisite of an earlier one.
+- Ticket 01 correctly removes only WaterChanges from the required nonempty baseline. Its acceptance criteria cover absent and present-empty collections, missing/empty Users or Tanks, an empty dump, count/collection-set mismatches, optional WaterTests and archive-only behavior. `scripts/backup.sh` exposes `SOURCE_URI`, `ARCHIVE` and `OUT` for disposable integration fixtures without production credentials or uploads. Deliberate mismatch coverage must exercise the dump-versus-restore comparison path; verifying a valid archive alone cannot do that because archive-only mode has no source counts. The ticket does not require broad changes to backup infrastructure.
+- Both mutation tickets require atomic entry/Tank/User matching, auth transports, privacy-preserving missing behavior, forged ownership handling, unrelated-entry preservation, existing validation, note clearing, identity/order preservation and final-entry effects. The spec fills in the exact replacement, empty-patch and status behavior referenced by ticket 03.
+- Browser acceptance covers the important user paths and test seams: edit prefill and cancellation, scoped confirmation, pending/offline controls, direct-link loading/missing states, preserved failed edits, lost responses with cached histories, summary fallback and empty logs. Ticket 03 adds zero/removal/full Reading replacement, untouched Fahrenheit precision and Trend selection fallback. Existing Japa and Chromium harnesses support these seams.
+- All three tickets are correctly marked risky. Ticket 01 changes production backup acceptance; tickets 02 and 03 introduce published API mutations, ownership checks and destructive user actions, and share frontend/API files. Each therefore requires the skill's strong post-build review regardless of its implementation label.
+- The backup ADR/runbook reversal is explicitly authorized in the spec, and ticket 01 owns recording it. The mutation tickets own living design updates, with roadmap and full-suite verification owned by 03. Deployed phone verification is explicitly scheduled after deployment, rather than treated as proof already obtained locally.
