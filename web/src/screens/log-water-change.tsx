@@ -62,7 +62,11 @@ function EditWaterChange({
   name: string;
   entryId: string;
 }) {
-  const log = useQuery(waterChangesQuery(tankId));
+  // Always refetch: a log cached moments ago may lack an entry added elsewhere.
+  const log = useQuery({
+    ...waterChangesQuery(tankId),
+    refetchOnMount: "always",
+  });
   const entry = log.data?.find((change) => change._id === entryId);
   if (entry)
     return <WaterChangeForm tankId={tankId} name={name} entry={entry} />;
@@ -101,15 +105,23 @@ function WaterChangeForm({
   const feedback = useRef<HTMLDivElement>(null);
   // Compare with the values first shown, not a later background refetch.
   const [original] = useState(entry);
+  // Once a save may have been recorded, the first values no longer tell us what
+  // the server holds: send every field, and never go back to a partial patch.
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const sendAll = !original || unconfirmed;
   const patch = {
-    ...(!original || at !== original.at ? { at } : {}),
-    ...(!original || Number(percent) !== original.percent
+    ...(sendAll || at !== original.at ? { at } : {}),
+    ...(sendAll || Number(percent) !== original.percent
       ? { percent: Number(percent) }
       : {}),
     // Creating omits an empty note; editing sends "" to clear one.
-    ...(note !== (original?.note ?? "") ? { note } : {}),
+    ...((original && unconfirmed) || note !== (original?.note ?? "")
+      ? { note }
+      : {}),
   };
-  const changed = !original || Object.keys(patch).length > 0;
+  const changed = sendAll || Object.keys(patch).length > 0;
+  // isPending renders too late to stop the second click of a double-click.
+  const sending = useRef(false);
   const mutation = useMutation({
     mutationFn: () =>
       session.request<WaterChange>(
@@ -121,6 +133,7 @@ function WaterChangeForm({
       ),
     onSettled: async (_change, error) => {
       if (error instanceof ApiError && error.status === 400) return;
+      if (error) setUnconfirmed(true);
       await refreshTankLogs(tankId);
       if (error) return;
       void navigate(`/tanks/${tankId}`, { state: { saved: true } });
@@ -165,7 +178,19 @@ function WaterChangeForm({
             document
               .getElementById(atInvalid ? "change-at" : "change-percent")
               ?.focus();
-          else if (online && !mutation.isPending && changed) mutation.mutate();
+          else if (
+            online &&
+            !mutation.isPending &&
+            changed &&
+            !sending.current
+          ) {
+            sending.current = true;
+            mutation.mutate(undefined, {
+              onSettled: () => {
+                sending.current = false;
+              },
+            });
+          }
         }}
         className="space-y-5"
       >

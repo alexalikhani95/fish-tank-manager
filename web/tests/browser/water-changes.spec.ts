@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { createTank, signIn } from "./helpers";
 
 test("WaterChange form: field errors, offline-disabled save, unconfirmed save, same-day order and separate logs", async ({
@@ -522,4 +522,155 @@ test("logging against a Tank removed elsewhere does not blame a WaterChange", as
   await expect(page.getByRole("alert")).toContainText(
     "Your water change was not confirmed as saved",
   );
+});
+
+/** Create a WaterChange through the real API and return its id. */
+function createChange(page: Page, tankId: string, percent: number) {
+  return page.evaluate(
+    async ({ tankId, percent }) => {
+      const response = await fetch(`/api/v1/tanks/${tankId}/water-changes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ at: "2026-11-02", percent }),
+      });
+      return (await response.json())._id as string;
+    },
+    { tankId, percent },
+  );
+}
+
+/** Follow a link inside the running app, keeping its cached logs. */
+function openInApp(page: Page, path: string) {
+  return page.evaluate((path) => {
+    history.pushState({}, "", path);
+    dispatchEvent(new PopStateEvent("popstate"));
+  }, path);
+}
+
+test("after an unconfirmed edit, a field set back to its first value is still saved", async ({
+  page,
+}) => {
+  await signIn(page);
+  const tankId = await createTank(page, "Reverted correction Tank", 40);
+  const id = await createChange(page, tankId, 30);
+  await page.goto(`/tanks/${tankId}/water-change?id=${id}`);
+  const date = page.getByLabel("Date", { exact: true });
+  const save = page.getByRole("button", { name: "Save water change" });
+  // A rejected edit wrote nothing, so the first values are still the saved ones.
+  await date.fill("2999-01-01");
+  await save.click();
+  await expect(date).toHaveAccessibleDescription(
+    "Date cannot be in the future",
+  );
+  await date.fill("2026-11-02");
+  await expect(save).toBeDisabled();
+
+  const entryUrl = `**/api/v1/tanks/${tankId}/water-changes/${id}`;
+  await page.route(entryUrl, async (route) => {
+    expect((await route.fetch()).status()).toBe(200);
+    await route.abort("failed");
+  });
+  await date.fill("2026-10-01");
+  await save.click();
+  await expect(page.getByRole("alert")).toContainText("not confirmed as saved");
+  await page.unroute(entryUrl);
+  await date.fill("2026-11-02");
+  await page.getByLabel("Percentage replaced (%)").fill("45");
+  const patch = page.waitForRequest((r) => r.method() === "PATCH");
+  await save.click();
+  expect((await patch).postDataJSON()).toEqual({
+    at: "2026-11-02",
+    percent: 45,
+    note: "",
+  });
+  await expect(page.getByText("Water change saved.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Water change log" })).toHaveText(
+    /2 Nov 2026.*45% replaced/,
+  );
+});
+
+test("an edit link refetches a cached log without resetting the form", async ({
+  page,
+}) => {
+  await signIn(page);
+  const tankId = await createTank(page, "Cached correction Tank", 40);
+  await page.goto(`/tanks/${tankId}`);
+  await expect(page.getByText("No water changes yet.")).toBeVisible();
+  const id = await createChange(page, tankId, 20);
+  const logUrl = `**/api/v1/tanks/${tankId}/water-changes`;
+  const holdLog = async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(logUrl, async (route) => {
+      await gate;
+      await route.continue();
+    });
+    return release;
+  };
+  const editPath = `/tanks/${tankId}/water-change?id=${id}`;
+  const percent = page.getByLabel("Percentage replaced (%)");
+
+  // The cached log lacks the entry: wait for the refetch, don't call it gone.
+  let release = await holdLog();
+  await openInApp(page, editPath);
+  await expect(page.getByRole("status")).toHaveText("Loading water changes…");
+  release();
+  await expect(percent).toHaveValue("20");
+  await page.unroute(logUrl);
+
+  // The cached log has the entry: the form opens now and survives the refetch.
+  await openInApp(page, `/tanks/${tankId}`);
+  await expect(page.getByText("20% replaced")).toBeVisible();
+  release = await holdLog();
+  const refetched = page.waitForResponse(
+    (r) => r.url().endsWith("/water-changes") && r.request().method() === "GET",
+  );
+  await openInApp(page, editPath);
+  await percent.fill("45");
+  release();
+  await (await refetched).finished();
+  await expect(percent).toHaveValue("45");
+  await expect(percent).toBeFocused();
+});
+
+test("a double-click sends one write, and a failed delete can be retried", async ({
+  page,
+}) => {
+  await signIn(page);
+  const tankId = await createTank(page, "Double-click Tank", 40);
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET") writes.push(request.method());
+  });
+  const percent = page.getByLabel("Percentage replaced (%)");
+  const save = page.getByRole("button", { name: "Save water change" });
+  const saved = page.getByText("Water change saved.");
+  await page.goto(`/tanks/${tankId}/water-change`);
+  await percent.fill("20");
+  await save.dblclick();
+  await expect(saved).toBeVisible();
+  expect(writes).toEqual(["POST"]);
+
+  await page.getByRole("link", { name: /^Edit water change/ }).click();
+  await percent.fill("30");
+  await save.dblclick();
+  await expect(saved).toBeVisible();
+  expect(writes).toEqual(["POST", "PATCH"]);
+
+  await page.reload();
+  const entryUrl = `**/api/v1/tanks/${tankId}/water-changes/*`;
+  await page.route(entryUrl, (route) => route.abort("failed"));
+  await page.getByRole("button", { name: /^Delete water change/ }).click();
+  const confirm = page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete water change", exact: true });
+  await confirm.dblclick();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  expect(writes).toEqual(["POST", "PATCH", "DELETE"]);
+  await page.unroute(entryUrl);
+  await confirm.dblclick();
+  await expect(page.getByText("Water change deleted.")).toBeVisible();
+  expect(writes).toEqual(["POST", "PATCH", "DELETE", "DELETE"]);
 });

@@ -29,6 +29,8 @@ export function DeleteLogEntry({
   const feedback = useRef<HTMLParagraphElement>(null);
   const titleId = useId();
   const descriptionId = useId();
+  // isPending renders too late to stop the second click of a double-click.
+  const sending = useRef(false);
   const mutation = useMutation({
     mutationFn: () => session.request(path, { method: "DELETE" }),
     onSettled: async (_result, error) => {
@@ -99,7 +101,15 @@ export function DeleteLogEntry({
         <Button
           type="button"
           disabled={!online || mutation.isPending}
-          onClick={() => mutation.mutate()}
+          onClick={() => {
+            if (sending.current) return;
+            sending.current = true;
+            mutation.mutate(undefined, {
+              onSettled: () => {
+                sending.current = false;
+              },
+            });
+          }}
         >
           {mutation.isPending ? "Deleting…" : `Delete ${label}`}
         </Button>
