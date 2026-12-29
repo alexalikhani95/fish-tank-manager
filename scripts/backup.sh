@@ -13,8 +13,8 @@
 # Works on macOS's bash 3.2: no associative arrays.
 set -euo pipefail
 
-# A new collection must be added here (lld.md → Manual backup).
-REQUIRED="users tanks waterchanges"
+# Logs may be empty or absent; every collection present must still restore whole (ADR-0015).
+REQUIRED="users tanks"
 
 fail() {
   echo "✗ backup: $*" >&2
