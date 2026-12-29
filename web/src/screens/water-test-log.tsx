@@ -6,6 +6,7 @@ import { PARAMETERS, parameterKeys } from "../parameters";
 import { formatTemperature } from "../temperature";
 import { formatDay } from "../day";
 import { Unavailable } from "../components/unavailable";
+import { WaterTestTrend } from "./water-test-trend";
 
 export function WaterTestLog({ tankId }: { tankId: string }) {
   const user = useOutletContext<User>();
@@ -24,37 +25,40 @@ export function WaterTestLog({ tankId }: { tankId: string }) {
       </div>
     );
   return (
-    <ul aria-label="Water test log" className="space-y-3">
-      {log.data.map((test) => (
-        <li
-          key={test._id}
-          className="rounded-md border border-input bg-white p-4"
-        >
-          <p className="font-semibold">{formatDay(test.at)}</p>
-          <dl className="mt-2 space-y-1">
-            {parameterKeys
-              .filter((key) => test.readings[key] !== undefined)
-              .map((key) => {
-                const value = test.readings[key]!;
-                return (
-                  <div key={key} className="flex flex-wrap gap-x-1">
-                    <dt>{PARAMETERS[key].label}: </dt>
-                    <dd>
-                      {key === "temperature"
-                        ? formatTemperature(value, user.temperatureUnit)
-                        : `${value.toFixed(PARAMETERS[key].decimals)} ${PARAMETERS[key].unit}`}
-                    </dd>
-                  </div>
-                );
-              })}
-          </dl>
-          {test.note && (
-            <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
-              {test.note}
-            </p>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul aria-label="Water test log" className="space-y-3">
+        {log.data.map((test) => (
+          <li
+            key={test._id}
+            className="rounded-md border border-input bg-white p-4"
+          >
+            <p className="font-semibold">{formatDay(test.at)}</p>
+            <dl className="mt-2 space-y-1">
+              {parameterKeys
+                .filter((key) => test.readings[key] !== undefined)
+                .map((key) => {
+                  const value = test.readings[key]!;
+                  return (
+                    <div key={key} className="flex flex-wrap gap-x-1">
+                      <dt>{PARAMETERS[key].label}: </dt>
+                      <dd>
+                        {key === "temperature"
+                          ? formatTemperature(value, user.temperatureUnit)
+                          : `${value.toFixed(PARAMETERS[key].decimals)} ${PARAMETERS[key].unit}`}
+                      </dd>
+                    </div>
+                  );
+                })}
+            </dl>
+            {test.note && (
+              <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
+                {test.note}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <WaterTestTrend tests={log.data} temperatureUnit={user.temperatureUnit} />
+    </>
   );
 }

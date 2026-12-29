@@ -26,7 +26,24 @@ test("WaterTests save partial Readings, preserve zero and show history and both 
   await expect(log).toContainText("Salinity: 1.025 SG");
   await expect(log).toContainText("after dosing");
   await expect(log).not.toContainText("Nitrate");
-  await expect(page.getByText("2 Nov 2026", { exact: true })).toHaveCount(2);
+  await expect(
+    page.getByText("Last water test", { exact: true }).locator(".."),
+  ).toContainText("2 Nov 2026");
+  await expect(log.getByText("2 Nov 2026", { exact: true })).toBeVisible();
+  const trend = page.getByRole("region", { name: "Water test trend" });
+  const parameter = trend.getByRole("combobox", { name: "Parameter" });
+  await expect(parameter).toHaveValue("ammonia");
+  await expect(parameter.getByRole("option")).toHaveText([
+    "Ammonia",
+    "Salinity",
+  ]);
+  await expect(
+    trend.getByRole("img", { name: "2 Nov 2026: 0.00 ppm", exact: true }),
+  ).toBeVisible();
+  await parameter.selectOption("salinity");
+  await expect(
+    trend.getByRole("img", { name: "2 Nov 2026: 1.025 SG", exact: true }),
+  ).toBeVisible();
   await page.reload();
   await expect(log).toContainText("Salinity: 1.025 SG");
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
@@ -42,6 +59,14 @@ test("WaterTests save partial Readings, preserve zero and show history and both 
     /3 Nov 2026.*Nitrate: 20 ppm/,
     /2 Nov 2026.*Ammonia: 0.00 ppm.*Salinity: 1.025 SG/,
   ]);
+  await expect(parameter).toHaveValue("nitrate");
+  await expect(
+    trend.getByRole("img", { name: "3 Nov 2026: 20 ppm", exact: true }),
+  ).toBeVisible();
+  await parameter.selectOption("ammonia");
+  await expect(
+    trend.getByRole("img", { name: "2 Nov 2026: 0.00 ppm", exact: true }),
+  ).toBeVisible();
 });
 
 test("WaterTest Fahrenheit entry: validation, offline retention, pending and unconfirmed save without retry", async ({
@@ -154,6 +179,17 @@ test("WaterTest Fahrenheit entry: validation, offline retention, pending and unc
     expect(posts).toBe(3);
     const log = page.getByRole("list", { name: "Water test log" });
     await expect(log).toContainText("Temperature: 77.3 °F");
+    const trend = page.getByRole("region", { name: "Water test trend" });
+    await expect(
+      trend.getByText("Temperature (°F)", { exact: true }),
+    ).toBeVisible();
+    const point = trend.getByRole("img", {
+      name: "4 Nov 2026: 77.3 °F",
+      exact: true,
+    });
+    await expect(point).toBeVisible();
+    await point.hover();
+    await expect(trend.getByText("77.3 °F", { exact: true })).toBeVisible();
     // API is canonical Celsius; the visible log converts back to Fahrenheit.
     const stored = await page.evaluate(
       async (id) =>
@@ -176,6 +212,7 @@ test("WaterTest Fahrenheit entry: validation, offline retention, pending and unc
     ).toBeVisible();
     await expect(page.getByText("No water tests yet.")).toBeVisible();
     await expect(log).toHaveCount(0);
+    await expect(trend).toHaveCount(0);
     await switchTo(`/tanks/${id}/water-test`);
     await temperature.fill("80");
     await note.fill("Only Warm Tank");
@@ -200,6 +237,114 @@ test("WaterTest Fahrenheit entry: validation, offline retention, pending and unc
       }),
     );
   }
+});
+
+test("Trends retain same-day Readings in creation order, keep selection on refresh and reset per Tank", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Trend Tank", 80);
+  const otherId = await createTank(page, "Other Trend Tank", 30);
+  const record = async (
+    tankId: string,
+    at: string,
+    readings: Record<string, number>,
+  ) => {
+    const status = await page.evaluate(
+      async ({ tankId, at, readings }) =>
+        (
+          await fetch(`/api/v1/tanks/${tankId}/water-tests`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ at, readings }),
+          })
+        ).status,
+      { tankId, at, readings },
+    );
+    expect(status).toBe(201);
+  };
+  await record(id, "2026-11-01", { nitrate: 5 });
+  await record(id, "2026-11-02", { nitrate: 10 });
+  await record(id, "2026-11-02", { ammonia: 0.25, nitrate: 20, ph: 7.2 });
+  await record(otherId, "2026-11-01", { nitrate: 90 });
+  await record(otherId, "2026-11-03", { temperature: 25 });
+  await page.goto(`/tanks/${id}`);
+  const trend = page.getByRole("region", { name: "Water test trend" });
+  const parameter = trend.getByRole("combobox", { name: "Parameter" });
+  await expect(parameter).toHaveValue("ammonia");
+  await expect(parameter.getByRole("option")).toHaveText([
+    "Ammonia",
+    "Nitrate",
+    "pH",
+  ]);
+  // A refreshed newest test must not change a still-valid default selection.
+  await page.clock.install();
+  await record(id, "2026-11-03", { nitrite: 0.1 });
+  await page.clock.fastForward(31_000);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+  );
+  await expect(
+    parameter.getByRole("option", { name: "Nitrite", exact: true }),
+  ).toBeAttached();
+  await expect(parameter).toHaveValue("ammonia");
+  await parameter.selectOption("nitrate");
+  const points = trend.getByRole("img");
+  const expectedPoints = [
+    "1 Nov 2026: 5 ppm",
+    "2 Nov 2026: 10 ppm",
+    "2 Nov 2026: 20 ppm",
+  ];
+  await expect(points).toHaveCount(3);
+  const positions = [];
+  for (const [index, point] of (await points.all()).entries()) {
+    await expect(point).toHaveAccessibleName(expectedPoints[index]);
+    await expect(point).toBeVisible();
+    positions.push((await point.boundingBox())!.x);
+  }
+  expect(positions[0]).toBeLessThan(positions[1]);
+  expect(positions[1]).toBeLessThan(positions[2]);
+  await record(id, "2026-11-03", { ammonia: 0.5, nitrate: 30 });
+  await page.clock.fastForward(31_000);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+  );
+  await expect(parameter).toHaveValue("nitrate");
+  await expect(
+    trend.getByRole("img", { name: "3 Nov 2026: 30 ppm", exact: true }),
+  ).toBeVisible();
+  const switchTo = async (tankId: string) =>
+    page.evaluate((tankId) => {
+      history.pushState({}, "", `/tanks/${tankId}`);
+      dispatchEvent(new PopStateEvent("popstate"));
+    }, tankId);
+  await switchTo(otherId);
+  await expect(
+    page.getByRole("heading", { name: "Other Trend Tank", exact: true }),
+  ).toBeVisible();
+  await expect(parameter).toHaveValue("temperature");
+  await expect(parameter.getByRole("option")).toHaveText([
+    "Nitrate",
+    "Temperature",
+  ]);
+  await expect(
+    trend.getByRole("img", { name: "3 Nov 2026: 25.0 °C", exact: true }),
+  ).toBeVisible();
+  await expect(trend.getByRole("img")).toHaveCount(1);
+  await parameter.selectOption("nitrate");
+  await expect(
+    trend.getByRole("img", { name: "1 Nov 2026: 90 ppm", exact: true }),
+  ).toBeVisible();
+  await switchTo(id);
+  await expect(parameter).toHaveValue("ammonia");
+  await expect(points).toHaveCount(2);
+  await expect(points.nth(0)).toHaveAccessibleName("2 Nov 2026: 0.25 ppm");
+  await expect(points.nth(1)).toHaveAccessibleName("3 Nov 2026: 0.50 ppm");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
 });
 
 test("WaterTest history loads and retries independently of Tank and WaterChanges", async ({

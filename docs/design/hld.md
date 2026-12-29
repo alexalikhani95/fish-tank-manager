@@ -64,7 +64,7 @@ No worker, queue, cache, or email service in v1. Stack choices and reasons: `PLA
 
 1. `POST /tanks/:tankId/water-tests` `{ at, readings: { nitrate: 20, ph: 7.2 }, note? }`.
 2. Validator checks every key against `PARAMETERS` and every value is a finite number; unknown key → 400. Absent parameters stay absent.
-3. `GET /tanks/:tankId/water-tests` returns the full log, newest date then creation order first. The client builds the Trend from this same list, reversing it for chronological points and selecting tests that carry the Parameter. No separate Trend endpoint.
+3. `GET /tanks/:tankId/water-tests` returns the full log, newest date then creation order first. The client builds the Trend from this same list ([ADR-0014](../adr/0014-trends-from-water-test-list.md)); chart details live in `lld.md` → Trends.
 4. Tank list and detail derive `lastWaterTestAt` from the log on read.
 
 **Delete a tank**
