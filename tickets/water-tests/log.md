@@ -20,3 +20,11 @@ fix 02 · gpt-6.1-sol · n/a
 recheck 02 · gpt-6.1-sol · n/a
 VERDICT review-02-recheck blockers=0 total=0 file=tickets/water-tests/checks/review-02.md
 built 02 823aafa
+implement 03 · gpt-6.1-sol · n/a
+review 03 · gpt-6.1-sol · n/a
+VERDICT review-03 blockers=0 total=0 file=tickets/water-tests/checks/review-03.md
+built 03 42890ec
+ponytail review · gpt-6.1-sol · n/a
+VERDICT ponytail blockers=0 total=0 file=tickets/water-tests/checks/ponytail.md
+docs pass · gpt-6.1-sol · n/a
+full local checks passed · 89 Japa · 14 Vitest · 11 Chromium · 15 script tests
