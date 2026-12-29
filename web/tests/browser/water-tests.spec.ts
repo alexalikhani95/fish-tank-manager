@@ -235,3 +235,53 @@ test("WaterTest history loads and retries independently of Tank and WaterChanges
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("No water tests yet.")).toBeVisible();
 });
+
+test("a committed but unconfirmed WaterTest refreshes cached history before checking the log", async ({
+  page,
+}) => {
+  await signIn(page);
+  await createTank(page, "Unconfirmed Tank", 40);
+  await page.goto("/");
+  const card = page.getByRole("link", { name: /^Unconfirmed Tank/ });
+  await expect(card).toContainText("No water tests yet.");
+  await card.click();
+  await expect(
+    page.getByRole("heading", { name: "Unconfirmed Tank", exact: true }),
+  ).toBeVisible();
+  // Prime the history cache, then navigate through the app so it stays fresh.
+  await expect(page.getByText("No water tests yet.")).toBeVisible();
+  await page.getByRole("link", { name: "Log water test", exact: true }).click();
+  await page.getByLabel("Date", { exact: true }).fill("2026-11-05");
+  await page.getByLabel("Nitrate (ppm)", { exact: true }).fill("25");
+  await page.getByLabel("Note (optional)").fill("Response lost after commit");
+  let posts = 0;
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().endsWith("/water-tests"))
+      posts++;
+  });
+  await page.route("**/api/v1/tanks/*/water-tests", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    // The real API commits exactly once; only its response is lost.
+    const response = await route.fetch();
+    expect(response.status()).toBe(201);
+    await route.abort();
+  });
+  await page.getByRole("button", { name: "Save water test" }).click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Your water test was not confirmed as saved",
+  );
+  await expect(page.getByLabel("Nitrate (ppm)", { exact: true })).toHaveValue(
+    "25",
+  );
+  await page.getByRole("link", { name: "check the log" }).click();
+  const log = page.getByRole("list", { name: "Water test log" });
+  await expect(log.getByRole("listitem")).toHaveCount(1);
+  await expect(log).toContainText("Nitrate: 25 ppm");
+  await expect(log).toContainText("Response lost after commit");
+  await expect(
+    page.getByText("Last water test", { exact: true }).locator(".."),
+  ).toContainText("5 Nov 2026");
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(card).toContainText("Last water test: 5 Nov 2026");
+  expect(posts).toBe(1);
+});

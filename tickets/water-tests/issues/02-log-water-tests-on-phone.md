@@ -29,3 +29,9 @@ Add the WaterTest form, history and last-test summaries in the [spec](../spec.md
 - Checks: typecheck and lint pass; 89 Japa, 14 Vitest, 15 script tests and nine Chromium tests pass; production build, status gate, changed-file formatting and diff whitespace checks pass. Existing WaterChange, Tank, auth and installed-shell browser journeys pass.
 - Reviewed standards and ticket scope locally with the code-review skill. Parallel review subagents were skipped under the parent dispatch's explicit no-spawn instruction; orchestrator review remains pending.
 - No ticket scope skipped. Trend charts remain in ticket 03. No deploy or real-phone check performed; those remain with the orchestrator/User. Isolated MongoDB remains running on loopback port 27039.
+
+2026-12-29 — Review 02 follow-up
+
+- Fixed the cached-history blocker: an unconfirmed outcome refreshes the Tank, WaterTest history and Dashboard queries before showing the check-log feedback. Confirmed saves retain their refresh/prefetch/navigation behavior; validation failures skip unnecessary refreshes.
+- Added a real-browser regression that starts with a cached empty history, forwards one POST to the real API, verifies 201 and drops only the response. It went red with zero visible entries, then green with the committed entry and both latest-test summaries visible after following the log link; the POST count remains one.
+- Checks: typecheck, lint, 89 API tests, 14 frontend tests, production build and 10 Chromium tests pass; changed-file formatting, status gate and diff checks pass. Parent review remains pending. No scope skipped or push performed.

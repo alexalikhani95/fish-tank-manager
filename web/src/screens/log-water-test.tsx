@@ -64,7 +64,10 @@ function WaterTestForm({ tankId, name }: { tankId: string; name: string }) {
         method: "POST",
         body: JSON.stringify({ at, readings, ...(note && { note }) }),
       }),
-    onSuccess: async () => {
+    onSettled: async (_test, error) => {
+      // Validation errors did not write. An unknown outcome may have committed,
+      // so refresh cached logs and summaries before offering “check the log”.
+      if (error instanceof ApiError && error.status === 400) return;
       await Promise.all([
         session.client.invalidateQueries({
           queryKey: ["tanks", tankId],
@@ -76,6 +79,7 @@ function WaterTestForm({ tankId, name }: { tankId: string; name: string }) {
           refetchType: "all",
         }),
       ]);
+      if (error) return;
       // The Dashboard entry point may not have loaded a history query yet.
       await session.client.prefetchQuery(waterTestsQuery(tankId));
       void navigate(`/tanks/${tankId}`, { state: { waterTestSaved: true } });
