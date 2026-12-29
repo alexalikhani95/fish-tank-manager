@@ -108,7 +108,7 @@ toLitres(value, unit)   / fromLitres(litres, unit)
 toCelsius(value, unit)  / fromCelsius(c, unit)      # F = C × 9/5 + 32
 ```
 
-The API never calls these. The client calls `to*` before submit and `from*` on display; display rounds (litres 0 dp, gallons 0 dp, °F 1 dp). Volume conversion lives in `web/src/volume.ts` (`toLitres`, `fromLitres`, `formatVolume`) until a second consumer needs a shared package; temperature conversion lives beside it in `web/src/temperature.ts` (`toCelsius`, `fromCelsius`, `formatTemperature`). Both Celsius and Fahrenheit display to 1 decimal place; conversion never rounds stored Readings.
+The API never calls these. The client calls `to*` before submit and `from*` on display; display rounds (litres 0 dp, gallons 0 dp, °F 1 dp). Volume conversion lives in `web/src/volume.ts` (`toLitres`, `fromLitres`, `formatVolume`) until a second consumer needs a shared package; temperature conversion lives beside it in `web/src/temperature.ts` (`toCelsius`, `fromCelsius`, `formatTemperature`). Both Celsius and Fahrenheit display to 1 decimal place, except the WaterTest delete confirmation, which shows unrounded Readings to tell close entries apart; conversion never rounds stored Readings.
 
 **Auth hardening.** Three rules, no rate limiter:
 
@@ -367,7 +367,7 @@ It rebuilds the image and the PWA from that commit and runs the same smoke check
 
 ### Nightly backup
 
-`.github/workflows/backup.yml` runs `scripts/backup.sh` every night at 03:17 UTC and on demand. It logs in to AWS through the `fishtank-backup` role (Infra layout above), then the script dumps prod, proves the copy restores, and uploads it as `fishtank_prod/<UTC timestamp>.gz` to the backup bucket. Copies expire per Infra layout → Backup bucket. The role ARN and bucket name are written into the workflow as plain values: change them there if the Terraform outputs change. Run it by hand with `gh workflow run backup.yml --ref main`; it only works from `main`, since the role trusts nothing else.
+`.github/workflows/backup.yml` runs `scripts/backup.sh` every night at 03:17 UTC and on demand. It logs in to AWS through the `fishtank-backup` role (Infra layout above), then the script dumps prod, proves the copy restores, and uploads it as `fishtank_prod/<UTC timestamp>.gz` to the backup bucket. Copies expire per Infra layout → Backup bucket. The role ARN and bucket name are written into the workflow as plain values: change them there if the Terraform outputs change. Run it by hand with `gh workflow run backup.yml --ref main`; it only works from `main`, since the role trusts nothing else. Each run checks out `main`, so a merged change to `scripts/backup.sh` applies from the next run, with no deploy.
 
 **Restore from the newest copy.** With your own AWS credentials (the backup role cannot list or read), find the newest key, download it, then restore with the command under Manual backup → Restore, using the downloaded file as `<file>` (mind its `--drop` warning):
 

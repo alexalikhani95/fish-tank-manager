@@ -26,3 +26,7 @@ review 03 · opus · 136941
 VERDICT review-03 blockers=0 total=5 file=tickets/log-corrections/checks/review-03.md
 ponytail review · sonnet · 76995
 built 03 eef0fd7
+pr review · opus · 134178
+naive-user · opus · 91903
+VERDICT pr-review blockers=0 total=3 file=tickets/log-corrections/checks/pr-review.md
+VERDICT naive-user blockers=0 total=6 file=tickets/log-corrections/checks/naive-user.md
