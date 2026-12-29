@@ -9,7 +9,7 @@
 | Environment | State       | URL                                   | Deployed SHA | Last verified |
 | ----------- | ----------- | ------------------------------------- | ------------ | ------------- |
 | staging     | not created | —                                     | —            | —             |
-| prod        | deployed    | https://d2xxyedlkkg5qo.cloudfront.net | `5c1cf41`    | 2026-11-18    |
+| prod        | deployed    | https://d2xxyedlkkg5qo.cloudfront.net | `7372873`    | 2026-12-29    |
 
 ## Infrastructure
 
@@ -33,14 +33,15 @@
 
 ## Prod verification
 
-| Check               | State                                                                                                                                                                         | Last verified |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Deploy of `ef55ea4` | `npm run deploy` from the laptop; full smoke check passed                                                                                                                     | 2026-11-16    |
-| Sign-up closed      | the keeper signed up; `POST /api/v1/auth/register` returns 403 "Sign-up is closed"                                                                                            | 2026-11-18    |
-| Keeper on the phone | installed the PWA, added a Tank, logged a WaterChange, cold-opened and saw it                                                                                                 | 2026-11-18    |
-| Deploy of `5c1cf41` | `npm run deploy` from `main` after PR #12 merged; full smoke check passed                                                                                                     | 2026-11-18    |
-| Rollback drill      | not done                                                                                                                                                                      | —             |
-| Backups             | nightly GitHub Actions job (03:17 UTC) to `fishtank-backups-107014414355`, 30-day lifecycle; run 47517112773 passed, one object written; role limits proven by IAM simulation | 2026-12-05    |
+| Check               | State                                                                                                                                                                                 | Last verified |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Deploy of `ef55ea4` | `npm run deploy` from the laptop; full smoke check passed                                                                                                                             | 2026-11-16    |
+| Sign-up closed      | the keeper signed up; `POST /api/v1/auth/register` returns 403 "Sign-up is closed"                                                                                                    | 2026-11-18    |
+| Keeper on the phone | installed the PWA, added a Tank, logged a WaterChange, cold-opened and saw it                                                                                                         | 2026-11-18    |
+| Deploy of `5c1cf41` | `npm run deploy` from `main` after PR #12 merged; full smoke check passed                                                                                                             | 2026-11-18    |
+| Deploy of `7372873` | `npm run deploy` from `main` after PR #19 merged; full smoke check passed. Lambda image tag matched the deployed SHA and the served PWA bundle matched the local build byte for byte. | 2026-12-29    |
+| Rollback drill      | not done                                                                                                                                                                              | —             |
+| Backups             | nightly GitHub Actions job (03:17 UTC) to `fishtank-backups-107014414355`, 30-day lifecycle; run 47517112773 passed, one object written; role limits proven by IAM simulation         | 2026-12-05    |
 
 ## First phone flow — local branch verification
 
@@ -63,7 +64,7 @@
 | Local checks     | Node 24.11.1/macOS arm64, fresh worktree-local npm ci, isolated Docker MongoDB 8 on loopback port 27039. Typecheck, lint, frontend production build, 89 API tests (13 WaterTest), 14 frontend tests, 15 script tests and 11 Chromium tests pass (five WaterTest journeys plus all six existing regressions). Status/format gates pass. Recharts adds 38 lock records; all 1,040 prior dependency records are unchanged. Main JS chunk: 764.46 kB (226.34 kB gzip), with a Vite size warning. Real-phone acceptance remains pending.                                                                       | 2026-12-29    |
 | Ticket 02 PWA    | Implemented and reviewed, including the unconfirmed-save fix. WaterTest entry from Dashboard/Tank detail, all eight Parameters, partial and zero Readings, Celsius/Fahrenheit conversion and minimum validation, pending/offline/unconfirmed-save feedback, independent history and matching latest-test summaries. Browser checks cover persistence, precision, Fahrenheit, field errors, retained values, one POST without retries, missing Tanks, Tank switching and history loading/retry; a committed-but-unconfirmed POST refreshes a previously cached history before log checking, with one POST. | 2026-12-29    |
 | Ticket 03 Trends | Implemented and reviewed. Responsive Recharts line and points share the WaterTest log query, with catalogue picker/default, display-unit precision and Celsius/Fahrenheit conversion. Chromium verifies zero/single points, same-day chronological positions, default/explicit selection retention on refresh, per-Tank data/reset, empty-log absence and 320px layout. ADR-0014 records removal of the separate Trend endpoint/key.                                                                                                                                                                      | 2026-12-29    |
-| Release / device | Merged in PR #18 at `3e01fa5`; [required CI passed](https://github.com/alexalikhani95/fish-tank-manager/actions/runs/52486665589). Deploy and the User’s real-phone acceptance are pending. The prod version remains the SHA in Environments; earlier phone acceptance covers the first phone flow only.                                                                                                                                                                                                                                                                                                  | 2026-12-29    |
+| Release / device | Merged in PR #18 at `3e01fa5`; [required CI passed](https://github.com/alexalikhani95/fish-tank-manager/actions/runs/52486665589). See Prod verification for deployment. The User’s real-phone acceptance is pending.                                                                                                                                                                                                                                                                                                                                                                                     | 2026-12-29    |
 
 ## Log corrections
 
