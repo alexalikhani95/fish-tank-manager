@@ -62,15 +62,18 @@ function EditWaterChange({
   name: string;
   entryId: string;
 }) {
-  // Always refetch: a log cached moments ago may lack an entry added elsewhere.
+  // Open the form only from a log fetched since this screen mounted: a cached one
+  // may hold old values, or lack the entry. Once open, it stays open through later
+  // failed refetches. isFetchedAfterMount alone is also true after a failed fetch.
   const log = useQuery({
     ...waterChangesQuery(tankId),
     refetchOnMount: "always",
   });
+  const [opened, setOpened] = useState(false);
+  if (!opened && log.isFetchedAfterMount && log.isSuccess) setOpened(true);
   const entry = log.data?.find((change) => change._id === entryId);
-  if (entry)
+  if (opened && entry)
     return <WaterChangeForm tankId={tankId} name={name} entry={entry} />;
-  // Only a log that has just loaded can say the entry is gone, not a stale one.
   if (log.isFetching) return <p role="status">Loading water changes…</p>;
   if (log.isError)
     return (

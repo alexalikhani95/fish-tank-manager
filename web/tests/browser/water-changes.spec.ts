@@ -589,7 +589,7 @@ test("after an unconfirmed edit, a field set back to its first value is still sa
   );
 });
 
-test("an edit link refetches a cached log without resetting the form", async ({
+test("an edit link waits for a fresh log, whatever the cached one says", async ({
   page,
 }) => {
   await signIn(page);
@@ -620,19 +620,80 @@ test("an edit link refetches a cached log without resetting the form", async ({
   await expect(percent).toHaveValue("20");
   await page.unroute(logUrl);
 
-  // The cached log has the entry: the form opens now and survives the refetch.
+  // The cached log has old values: wait, then prefill the current ones.
   await openInApp(page, `/tanks/${tankId}`);
   await expect(page.getByText("20% replaced")).toBeVisible();
-  release = await holdLog();
-  const refetched = page.waitForResponse(
-    (r) => r.url().endsWith("/water-changes") && r.request().method() === "GET",
+  await page.evaluate(
+    async ({ tankId, id }) => {
+      await fetch(`/api/v1/tanks/${tankId}/water-changes/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ percent: 25 }),
+      });
+    },
+    { tankId, id },
   );
+  release = await holdLog();
   await openInApp(page, editPath);
-  await percent.fill("45");
+  await expect(page.getByRole("status")).toHaveText("Loading water changes…");
+  await expect(percent).not.toBeVisible();
   release();
-  await (await refetched).finished();
-  await expect(percent).toHaveValue("45");
-  await expect(percent).toBeFocused();
+  await expect(percent).toHaveValue("25");
+});
+
+test("reopening an edit after a lost save and failed refresh never prefills old values", async ({
+  page,
+  context,
+}) => {
+  await signIn(page);
+  const tankId = await createTank(page, "Unrefreshed correction Tank", 40);
+  const id = await createChange(page, tankId, 30);
+  await page.goto(`/tanks/${tankId}`);
+  const log = page.getByRole("list", { name: "Water change log" });
+  const edit = log.getByRole("link", { name: /^Edit water change/ });
+  await edit.click();
+  const date = page.getByLabel("Date", { exact: true });
+  const percent = page.getByLabel("Percentage replaced (%)");
+  const save = page.getByRole("button", { name: "Save water change" });
+  await date.fill("2026-10-01");
+  const logUrl = `**/api/v1/tanks/${tankId}/water-changes`;
+  const entryUrl = `${logUrl}/${id}`;
+  await page.route(logUrl, (route) => route.abort("failed"));
+  await page.route(entryUrl, async (route) => {
+    expect((await route.fetch()).status()).toBe(200);
+    await route.abort("failed");
+  });
+  const failedRefresh = page.waitForEvent("requestfailed", (request) =>
+    request.url().endsWith("/water-changes"),
+  );
+  await save.click();
+  await failedRefresh;
+  // The open form outlives its log's failed refetch, and going offline.
+  await expect(page.getByRole("alert")).toContainText("not confirmed as saved");
+  await expect(date).toHaveValue("2026-10-01");
+  await context.setOffline(true);
+  await expect(save).toBeDisabled();
+  await expect(date).toHaveValue("2026-10-01");
+  await context.setOffline(false);
+  await expect(save).toBeEnabled();
+  await page.unroute(entryUrl);
+
+  await page.getByRole("link", { name: "check the log" }).click();
+  await expect(log).toContainText("2 Nov 2026");
+  await edit.click();
+  await expect(
+    page.getByText("We couldn’t load the water changes."),
+  ).toBeVisible();
+  await expect(date).not.toBeVisible();
+  await page.unroute(logUrl);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(date).toHaveValue("2026-10-01");
+  await percent.fill("45");
+  const patch = page.waitForRequest((r) => r.method() === "PATCH");
+  await save.click();
+  expect((await patch).postDataJSON()).toEqual({ percent: 45 });
+  await expect(page.getByText("Water change saved.")).toBeVisible();
+  await expect(log).toHaveText(/1 Oct 2026.*45% replaced/);
 });
 
 test("a double-click sends one write, and a failed delete can be retried", async ({
