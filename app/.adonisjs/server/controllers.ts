@@ -8,4 +8,5 @@ export const controllers = {
   Me: () => import('#controllers/me_controller'),
   Tanks: () => import('#controllers/tanks_controller'),
   WaterChanges: () => import('#controllers/water_changes_controller'),
+  WaterTests: () => import('#controllers/water_tests_controller'),
 }

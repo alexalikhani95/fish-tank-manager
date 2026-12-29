@@ -44,20 +44,20 @@ Mongoose schemas with `timestamps: true` (`createdAt`, `updatedAt`). `_id` is th
 
 **water_tests**
 
-| field    | type                     | notes                                  |
-| -------- | ------------------------ | -------------------------------------- |
-| tankId   | ObjectId → tanks         |                                        |
-| userId   | ObjectId → users         | denormalised for scoping               |
-| at       | string `YYYY-MM-DD`      | ≤ UTC today + 1 day                    |
-| readings | `Map<parameter, number>` | keys ⊆ `PARAMETERS`; absent ≠ 0        |
-| note     | string, optional         |                                        |
-| index    | `{ tankId: 1, at: -1 }`  | newest first; last test; trend queries |
+| field    | type                     | notes                                                                      |
+| -------- | ------------------------ | -------------------------------------------------------------------------- |
+| tankId   | ObjectId → tanks         |                                                                            |
+| userId   | ObjectId → users         | denormalised for scoping                                                   |
+| at       | string `YYYY-MM-DD`      | ≤ UTC today + 1 day                                                        |
+| readings | `Map<parameter, number>` | nonempty; keys ⊆ `PARAMETERS`; finite numbers ≥ 0; absent ≠ 0              |
+| note     | string, optional         | kept exactly as sent, including empty and whitespace text; `null` is a 400 |
+| index    | `{ tankId: 1, at: -1 }`  | newest first; last test                                                    |
 
 Dates are stored as `YYYY-MM-DD` strings, not `Date`: the domain is day-granular, string sort is date sort, and it sidesteps every timezone bug a midnight `Date` invites.
 
 The upper bound is **UTC today + 1 day**, not UTC today. The client sends the date its own clock shows and the API runs in UTC, so a keeper logging a change at 23:30 British Summer Time would otherwise send tomorrow's date and get a 400 on the one screen that has to be fast. One day of slack covers every zone ahead of UTC without sending a timezone on every write; the worst it permits is a personal log dated a day early.
 
-**`PARAMETERS`** — a constant in shared code (`packages/shared` or duplicated in `app/` and `web/` until a shared package exists), the single source of truth for what a WaterTest may contain:
+**`PARAMETERS`** — a catalogue copied into `app/app/models/parameters.ts` and the PWA, with no shared package. Each copy holds the key, label, unit and display precision:
 
 | key         | label       | unit | decimals |
 | ----------- | ----------- | ---- | -------- |
@@ -70,29 +70,30 @@ The upper bound is **UTC today + 1 day**, not UTC today. The client sends the da
 | temperature | Temperature | °C   | 1        |
 | salinity    | Salinity    | SG   | 3        |
 
-Adding a parameter is one row here. The form, the validator, the trend endpoint, and the chart all read from it. `temperature` is the only parameter with a display conversion (°C ↔ °F, per `User.temperatureUnit`).
+Adding a Parameter is one row in each copy. The form, validator, Mongoose key whitelist and chart read their catalogue. `temperature` is the only parameter with a display conversion (°C ↔ °F, per `User.temperatureUnit`).
 
 ## API
 
 Base `/api/v1`. Authenticated by the JWT cookie — or a bearer header (ADR-0006) — on everything except `auth/*` and `health`; the `auth` middleware (ADR-0009) checks it. Error bodies use the validation envelope with `field: ''`: 401 `Unauthorized`, 403 `Sign-up is closed`, 409 `Email already registered`. All `tanks/:tankId/*` routes load the Tank by `(tankId, userId)` first — see Ownership in `hld.md`. Lists are small (one keeper's data) and return the full set, newest first; add cursor pagination only when a real tank has more than a few hundred entries.
 
-| Method               | Route                             | Notes                                                                                                                                                                                                   |
-| -------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST                 | `auth/register`, `auth/login`     | `{ email, password }` → User; JWT set as an httpOnly cookie (ADR-0006). Register: 201, or 403 once any User exists (checked before the body); login: 200, same 401 for wrong password and unknown email |
-| POST                 | `auth/logout`                     | 204; needs no auth, does not bump `tokenVersion`                                                                                                                                                        |
-| GET / PATCH          | `me`                              | PATCH: `volumeUnit`, `temperatureUnit`; strict (unknown key or empty body → 400)                                                                                                                        |
-| GET                  | `health`                          | `{ status, database }`; 503 if the Mongo connection drops after boot (boot itself waits for Mongo)                                                                                                      |
-| GET / POST           | `tanks`                           | GET returns dashboard summaries (see below)                                                                                                                                                             |
-| GET / PATCH / DELETE | `tanks/:tankId`                   | DELETE cascades; PATCH replaces `fish` / `plants` wholesale                                                                                                                                             |
-| POST                 | `tanks/:tankId/photo`             | `{ contentType, size }` → `{ uploadUrl, key }`; allowlist `image/jpeg` \| `image/png` \| `image/webp`, ≤ 10 MB                                                                                          |
-| PUT / DELETE         | `tanks/:tankId/photo`             | PUT `{ key }` confirms upload; DELETE removes                                                                                                                                                           |
-| GET / POST           | `tanks/:tankId/water-changes`     | POST `{ at, percent, note? }` → 201 with the created entry; unknown keys (including forged `tankId`/`userId`) stripped. GET → 200 full array, `at` then `_id` descending; `[]` when empty               |
-| PATCH / DELETE       | `tanks/:tankId/water-changes/:id` |                                                                                                                                                                                                         |
-| GET / POST           | `tanks/:tankId/water-tests`       |                                                                                                                                                                                                         |
-| PATCH / DELETE       | `tanks/:tankId/water-tests/:id`   | PATCH replaces `readings` wholesale                                                                                                                                                                     |
-| GET                  | `tanks/:tankId/water-tests/trend` | `?parameter=nitrate` → `[{ at, value }]` ascending                                                                                                                                                      |
+| Method               | Route                             | Notes                                                                                                                                                                                                                         |
+| -------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST                 | `auth/register`, `auth/login`     | `{ email, password }` → User; JWT set as an httpOnly cookie (ADR-0006). Register: 201, or 403 once any User exists (checked before the body); login: 200, same 401 for wrong password and unknown email                       |
+| POST                 | `auth/logout`                     | 204; needs no auth, does not bump `tokenVersion`                                                                                                                                                                              |
+| GET / PATCH          | `me`                              | PATCH: `volumeUnit`, `temperatureUnit`; strict (unknown key or empty body → 400)                                                                                                                                              |
+| GET                  | `health`                          | `{ status, database }`; 503 if the Mongo connection drops after boot (boot itself waits for Mongo)                                                                                                                            |
+| GET / POST           | `tanks`                           | GET returns dashboard summaries (see below)                                                                                                                                                                                   |
+| GET / PATCH / DELETE | `tanks/:tankId`                   | DELETE cascades; PATCH replaces `fish` / `plants` wholesale                                                                                                                                                                   |
+| POST                 | `tanks/:tankId/photo`             | `{ contentType, size }` → `{ uploadUrl, key }`; allowlist `image/jpeg` \| `image/png` \| `image/webp`, ≤ 10 MB                                                                                                                |
+| PUT / DELETE         | `tanks/:tankId/photo`             | PUT `{ key }` confirms upload; DELETE removes                                                                                                                                                                                 |
+| GET / POST           | `tanks/:tankId/water-changes`     | POST `{ at, percent, note? }` → 201 with the created entry; unknown keys (including forged `tankId`/`userId`) stripped. GET → 200 full array, `at` then `_id` descending; `[]` when empty                                     |
+| PATCH / DELETE       | `tanks/:tankId/water-changes/:id` |                                                                                                                                                                                                                               |
+| GET / POST           | `tanks/:tankId/water-tests`       | POST `{ at, readings, note? }` → 201 with created entry, `readings` a JSON object; unknown Reading keys → 400 naming the key, forged owner fields stripped. GET → 200 full array, `at` then `_id` descending; `[]` when empty |
+| PATCH / DELETE       | `tanks/:tankId/water-tests/:id`   | PATCH replaces `readings` wholesale                                                                                                                                                                                           |
 
-**Tank summary** (`GET tanks` and `GET tanks/:tankId`): the Tank's own fields plus `photoUrl` (presigned GET or null), `lastWaterChangeAt`, `lastWaterTestAt` — each nullable, derived on read and never stored on the Tank. `lastWaterChangeAt` is the max `at`: for the list, one `$group` aggregation over the User's `water_changes`; for detail, one `findOne` sorted by `at: -1`. List order is unchanged (`createdAt`, `_id` descending). `photoUrl` and `lastWaterTestAt` arrive with their features; POST/PATCH responses return the plain Tank.
+The PWA derives the Trend from the WaterTest list query, selecting a Parameter and ordering points oldest first (including creation order on the same day). There is no separate endpoint or query key; revisit only if logs need paging.
+
+**Tank summary** (`GET tanks` and `GET tanks/:tankId`): the Tank's own fields plus `photoUrl` (presigned GET or null), `lastWaterChangeAt`, `lastWaterTestAt` — each nullable, derived on read and never stored on the Tank. `lastWaterChangeAt` and `lastWaterTestAt` are the max `at` in their respective logs: for the list, one `$group` aggregation over each of the User's `water_changes` and `water_tests`; for detail, one `findOne` per log sorted by `at: -1`. List order is unchanged (`createdAt`, `_id` descending). `photoUrl` arrives with the photo feature; POST/PATCH responses return the plain Tank.
 
 Status codes: 200/201 success, 204 delete or logout, 400 validation, 401 no/invalid token, 403 sign-up closed, **404 for any Tank that isn't the caller's**, 409 duplicate email on register (only a first-sign-up race). Auth runs first on `tanks/:tankId/*`: no token is a 401 whatever the id; only then is a malformed, missing or foreign id a 404.
 
@@ -158,14 +159,13 @@ Deep links matter: the installed PWA reopens on the last screen, and a tank is s
 
 **Server state (`web/`)** — TanStack Query over a thin `fetch` wrapper (`web/src/session.ts`) that sends `credentials: 'include'` (the JWT cookie, ADR-0006), throws on non-2xx, and cancels/clears private queries on a protected-request 401. `GET me` uses `['me']` to resolve the current User before private screens render; a null User redirects to `/login`. Login 401 stays on the form. Network/server failures show unavailable/retry, never invalid credentials. Confirmed login/logout cancels private queries and replaces the User; failed logout retains the User with unconfirmed feedback. Every request checks its login generation so even a late response that ignores abort cannot affect another login. Query functions must pass their `signal` to `session.request`. Passwords stay only in form memory and clear after a submission; neither credentials nor query data are persisted. Dev runs the API behind a Vite proxy so the cookie stays same-origin. Query owns caching and refetching; the wrapper owns transport and auth.
 
-| Key                                     | Source                               |
-| --------------------------------------- | ------------------------------------ |
-| `['me']`                                | `GET me` — current User or null      |
-| `['tanks']`                             | `GET tanks` — dashboard summaries    |
-| `['tanks', tankId]`                     | `GET tanks/:tankId`                  |
-| `['tanks', tankId, 'water-changes']`    | `GET …/water-changes`                |
-| `['tanks', tankId, 'water-tests']`      | `GET …/water-tests`                  |
-| `['tanks', tankId, 'trend', parameter]` | `GET …/water-tests/trend?parameter=` |
+| Key                                  | Source                            |
+| ------------------------------------ | --------------------------------- |
+| `['me']`                             | `GET me` — current User or null   |
+| `['tanks']`                          | `GET tanks` — dashboard summaries |
+| `['tanks', tankId]`                  | `GET tanks/:tankId`               |
+| `['tanks', tankId, 'water-changes']` | `GET …/water-changes`             |
+| `['tanks', tankId, 'water-tests']`   | `GET …/water-tests`               |
 
 **Tank screens.** The authenticated routes share one layout (Dashboard link, sign-out, User email) and read the current User's `volumeUnit` for labels and display. Dashboard (`['tanks']`) and Tank detail (`['tanks', tankId]`) each show distinct loading, unavailable/retry and empty states; a 404 from `GET tanks/:tankId` (missing, foreign or malformed id) shows "Tank not found", while network/5xx show unavailable/retry and a 401 goes through the session wrapper's redirect. The detail screen is keyed by `tankId`, so switching Tanks never shows another Tank's data. Add Tank validates a trimmed 1–80 character name and a positive finite volume in the preferred unit, converts it with `toLitres` at full precision and POSTs once (mutations never retry). Success seeds `['tanks', id]`, invalidates `['tanks']` and navigates to the new Tank; an unconfirmed failure keeps the entered values and asks the User to check the dashboard before deliberately retrying. Cards show "Last water change: 1 Nov 2026" from `lastWaterChangeAt`, or "No water changes yet.", plus a "Log water change" link per Tank; detail shows the same summary, a log link and the WaterChange log.
 
@@ -385,7 +385,7 @@ Atlas M0 has no automated backups. The nightly job (Nightly backup, above) cover
 OUT=~/fishtank_prod-$(date +%F).gz bash scripts/backup.sh
 ```
 
-It prints the collection names and restored counts, and fails if `users`, `tanks` or `waterchanges` is missing or empty, if any collection restores a different count from the one dumped, or if the restored collection set differs from the dumped one. Other knobs: `SOURCE_URI` dumps another database instead of prod (for example the dev one through `mongodb://host.docker.internal:27017/fishtank_dev`), and `ARCHIVE=<file>` only re-checks an existing archive. **Adding a collection** (for example WaterTests) means adding it to the script's `REQUIRED` list.
+It prints the collection names and restored counts, and fails if `users`, `tanks` or `waterchanges` is missing or empty, if any collection restores a different count from the one dumped, or if the restored collection set differs from the dumped one. Other knobs: `SOURCE_URI` dumps another database instead of prod (for example the dev one through `mongodb://host.docker.internal:27017/fishtank_dev`), and `ARCHIVE=<file>` only re-checks an existing archive. The archive includes every collection present, including `water_tests` once a WaterTest has been logged. Restore verification checks its count whenever the dump contains it. Keep `REQUIRED` limited to the existing baseline: a fresh database can have no WaterTests, so absence of `water_tests` must not fail a backup.
 
 The archive holds every User's data and the password hash: keep it out of the repo (outside the working tree, or under a gitignored path) and delete it when no longer needed.
 

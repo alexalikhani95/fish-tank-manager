@@ -3,6 +3,7 @@ import { Types } from 'mongoose'
 import { Tank } from '#models/tank'
 import { User } from '#models/user'
 import { WaterChange } from '#models/water_change'
+import { WaterTest } from '#models/water_test'
 import { createLoggedInUser, jwtOf, tokenCookie, unauthorized } from '../helpers/auth.js'
 
 test.group('Tanks', (group) => {
@@ -14,10 +15,12 @@ test.group('Tanks', (group) => {
     await User.deleteMany({})
     await Tank.deleteMany({})
     await WaterChange.deleteMany({})
+    await WaterTest.deleteMany({})
   })
 
   group.teardown(async () => {
     await WaterChange.deleteMany({})
+    await WaterTest.deleteMany({})
   })
 
   group.each.setup(async (t) => {

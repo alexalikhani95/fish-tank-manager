@@ -3,6 +3,7 @@ import { Types } from 'mongoose'
 import { Tank } from '#models/tank'
 import { User } from '#models/user'
 import { WaterChange } from '#models/water_change'
+import { WaterTest } from '#models/water_test'
 import { clock } from '#services/clock'
 import { createLoggedInUser, jwtOf, tokenCookie, unauthorized } from '../helpers/auth.js'
 
@@ -17,6 +18,7 @@ test.group('WaterChanges', (group) => {
     await User.deleteMany({})
     await Tank.deleteMany({})
     await WaterChange.deleteMany({})
+    await WaterTest.deleteMany({})
     return () => {
       clock.now = realNow
     }
@@ -33,6 +35,7 @@ test.group('WaterChanges', (group) => {
 
   group.teardown(async () => {
     await WaterChange.deleteMany({})
+    await WaterTest.deleteMany({})
   })
 
   /** Fix the API clock: the upper bound is this UTC instant's day plus one. */
