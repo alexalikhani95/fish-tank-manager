@@ -28,3 +28,10 @@ ponytail review · gpt-6.1-sol · n/a
 VERDICT ponytail blockers=0 total=0 file=tickets/water-tests/checks/ponytail.md
 docs pass · gpt-6.1-sol · n/a
 full local checks passed · 89 Japa · 14 Vitest · 11 Chromium · 15 script tests
+PR standards review · gpt-6.1-sol · n/a
+VERDICT pr-standards blockers=0 total=0 file=tickets/water-tests/checks/pr-standards.md
+PR spec review · gpt-6.1-sol · n/a
+VERDICT pr-spec blockers=0 total=0 file=tickets/water-tests/checks/pr-spec.md
+naive-user review · gpt-6.1-sol · n/a
+VERDICT naive-user blockers=0 total=0 file=tickets/water-tests/checks/naive-user.md
+PR browser recheck passed · 11 Chromium tests on production build
