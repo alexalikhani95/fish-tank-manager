@@ -335,4 +335,194 @@ test.group('WaterChanges', (group) => {
     response.assertStatus(200)
     response.assertBodyContains([{ at: '2026-11-01', percent: 20 }])
   })
+
+  test('corrects supplied fields without replacing identity, untouched values or creation order', async ({
+    client,
+    assert,
+  }) => {
+    const first = await client
+      .post(url())
+      .header('cookie', cookie)
+      .json({ at: '2026-11-01', percent: 20, note: 'Original' })
+    const second = await client
+      .post(url())
+      .header('cookie', cookie)
+      .json({ at: '2026-11-01', percent: 30 })
+    const original = first.body()
+    const updated = await client.patch(`${url()}/${original._id}`).header('cookie', cookie).json({
+      percent: 45,
+      _id: second.body()._id,
+      tankId: new Types.ObjectId().toString(),
+      userId: new Types.ObjectId().toString(),
+      createdAt: '2000-01-01',
+    })
+    updated.assertStatus(200)
+    updated.assertBodyContains({
+      _id: original._id,
+      tankId,
+      userId: userId.toString(),
+      createdAt: original.createdAt,
+      at: '2026-11-01',
+      percent: 45,
+      note: 'Original',
+    })
+    const log = await client.get(url()).header('cookie', cookie)
+    assert.deepEqual(
+      log.body().map((entry: { percent: number }) => entry.percent),
+      [30, 45]
+    )
+    const cleared = await client
+      .patch(`${url()}/${original._id}`)
+      .bearerToken(jwt)
+      .json({ at: '2026-10-01', note: '' })
+    cleared.assertStatus(200)
+    cleared.assertBodyContains({
+      at: '2026-10-01',
+      percent: 45,
+      note: '',
+      createdAt: original.createdAt,
+    })
+  })
+
+  test('deletion and date corrections refresh summaries through the final entry', async ({
+    client,
+    assert,
+  }) => {
+    const first = await client
+      .post(url())
+      .header('cookie', cookie)
+      .json({ at: '2026-10-01', percent: 20 })
+    const last = await client
+      .post(url())
+      .header('cookie', cookie)
+      .json({ at: '2026-11-01', percent: 30 })
+    const summary = async (expected: string | null) => {
+      const detail = await client.get(`/api/v1/tanks/${tankId}`).header('cookie', cookie)
+      assert.equal(detail.body().lastWaterChangeAt, expected)
+      const dashboard = await client.get('/api/v1/tanks').header('cookie', cookie)
+      assert.equal(
+        dashboard.body().find((tank: { _id: string }) => tank._id === tankId).lastWaterChangeAt,
+        expected
+      )
+    }
+    const changed = await client
+      .patch(`${url()}/${last.body()._id}`)
+      .header('cookie', cookie)
+      .json({ at: '2026-09-01' })
+    changed.assertStatus(200)
+    await summary('2026-10-01')
+    const removed = await client.delete(`${url()}/${first.body()._id}`).header('cookie', cookie)
+    removed.assertStatus(204)
+    await summary('2026-09-01')
+    const repeated = await client.delete(`${url()}/${first.body()._id}`).header('cookie', cookie)
+    repeated.assertStatus(404)
+    const final = await client.delete(`${url()}/${last.body()._id}`).bearerToken(jwt)
+    final.assertStatus(204)
+    await summary(null)
+    const log = await client.get(url()).header('cookie', cookie)
+    log.assertBody([])
+  })
+
+  test('mutation ownership and missing-entry checks run before payload validation', async ({
+    client,
+    assert,
+  }) => {
+    const own = await client
+      .post(url())
+      .header('cookie', cookie)
+      .json({ at: '2026-11-01', percent: 20 })
+    const otherTank = await Tank.create({ name: 'Other', volumeLitres: 60, userId })
+    const other = await WaterChange.create({
+      tankId: otherTank._id,
+      userId,
+      at: '2026-11-02',
+      percent: 30,
+    })
+    const foreignUser = await createLoggedInUser(client, 'foreign@example.com')
+    const foreignTank = await Tank.create({
+      name: 'Foreign',
+      volumeLitres: 60,
+      userId: foreignUser.user._id,
+    })
+    const foreign = await WaterChange.create({
+      tankId: foreignTank._id,
+      userId: foreignUser.user._id,
+      at: '2026-11-03',
+      percent: 40,
+    })
+    const mismatched = await WaterChange.create({
+      tankId,
+      userId: foreignUser.user._id,
+      at: '2026-11-04',
+      percent: 50,
+    })
+    for (const [tank, entry] of [
+      [tankId, 'abc'],
+      [tankId, '0123456789abcdef0123456z'],
+      [tankId, new Types.ObjectId().toString()],
+      [tankId, other.id],
+      [tankId, foreign.id],
+      [tankId, mismatched.id],
+      [foreignTank.id, foreign.id],
+      ['abc', own.body()._id],
+      [new Types.ObjectId().toString(), own.body()._id],
+    ]) {
+      const path = `/api/v1/tanks/${tank}/water-changes/${entry}`
+      const patch = await client.patch(path).header('cookie', cookie).json({ percent: 0 })
+      patch.assertStatus(404)
+      const remove = await client.delete(path).header('cookie', cookie)
+      remove.assertStatus(404)
+      const unauthenticated = [
+        await client.patch(path).json({ percent: 0 }),
+        await client.delete(path),
+      ]
+      for (const response of unauthenticated) {
+        response.assertStatus(401)
+        response.assertBody(unauthorized)
+      }
+    }
+    const ownLog = await client.get(url()).header('cookie', cookie)
+    assert.deepEqual(
+      ownLog.body().map((entry: { percent: number }) => entry.percent),
+      [20]
+    )
+    const otherLog = await client
+      .get(`/api/v1/tanks/${otherTank.id}/water-changes`)
+      .header('cookie', cookie)
+    otherLog.assertBodyContains([{ _id: other.id, percent: 30 }])
+    const foreignLog = await client
+      .get(`/api/v1/tanks/${foreignTank.id}/water-changes`)
+      .header('cookie', tokenCookie(foreignUser.login))
+    foreignLog.assertBodyContains([{ _id: foreign.id, percent: 40 }])
+  })
+
+  test('partial updates use create validation and reject empty or unknown-only fields without writing', async ({
+    client,
+    assert,
+  }) => {
+    setNow('2026-11-08T12:00:00Z')
+    const created = await client
+      .post(url())
+      .header('cookie', cookie)
+      .json({ at: '2026-11-01', percent: 20, note: 'Keep' })
+    for (const [payload, field] of [
+      [{}, ''],
+      [{ userId: new Types.ObjectId().toString(), nonsense: true }, ''],
+      ...[0, 101, -1, 2.5, '20', null, true].map((percent) => [{ percent }, 'percent']),
+      ...['2026-02-30', '2999-01-01', '', null, '2026-11-01T00:00:00Z'].map((at) => [{ at }, 'at']),
+      ...[null, 5, [], {}].map((note) => [{ note }, 'note']),
+    ] as const) {
+      const response = await client
+        .patch(`${url()}/${created.body()._id}`)
+        .header('cookie', cookie)
+        .json(payload)
+      response.assertStatus(400)
+      assert.deepEqual(
+        response.body().errors.map((error: { field: string }) => error.field),
+        [field]
+      )
+    }
+    const log = await client.get(url()).header('cookie', cookie)
+    log.assertBodyContains([{ at: '2026-11-01', percent: 20, note: 'Keep' }])
+  })
 })

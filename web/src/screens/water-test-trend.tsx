@@ -17,15 +17,22 @@ import { fromCelsius } from "../temperature";
 export function WaterTestTrend({
   tests,
   temperatureUnit,
+  initial,
+  onPick,
 }: {
   tests: WaterTest[];
   temperatureUnit: User["temperatureUnit"];
+  /** The Parameter to open on, if it still has Readings. */
+  initial?: Parameter;
+  onPick: (parameter: Parameter) => void;
 }) {
   const available = parameterKeys.filter((key) =>
     tests.some((test) => test.readings[key] !== undefined),
   );
   const [selection, setSelection] = useState<Parameter | undefined>(() =>
-    parameterKeys.find((key) => tests[0]?.readings[key] !== undefined),
+    initial && available.includes(initial)
+      ? initial
+      : parameterKeys.find((key) => tests[0]?.readings[key] !== undefined),
   );
   const parameter =
     selection && available.includes(selection)
@@ -61,7 +68,11 @@ export function WaterTestTrend({
       <select
         id="trend-parameter"
         value={parameter}
-        onChange={(event) => setSelection(event.target.value as Parameter)}
+        onChange={(event) => {
+          const parameter = event.target.value as Parameter;
+          setSelection(parameter);
+          onPick(parameter);
+        }}
         className="mb-4 min-h-11 w-full rounded-md border border-input bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-ring"
       >
         {available.map((key) => (

@@ -49,3 +49,11 @@ export async function createTank(page: Page, name: string, litres: number) {
     { name, litres },
   );
 }
+
+/** Follow a link inside the running app, keeping its cached logs. */
+export function openInApp(page: Page, path: string) {
+  return page.evaluate((path) => {
+    history.pushState({}, "", path);
+    dispatchEvent(new PopStateEvent("popstate"));
+  }, path);
+}

@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import type { ApiClient } from '@japa/api-client'
 import { Types } from 'mongoose'
 import { Tank } from '#models/tank'
 import { User } from '#models/user'
@@ -398,5 +399,183 @@ test.group('WaterTests', (group) => {
     invalid.assertBodyContains({ errors: [{ field: 'readings.nitrate' }] })
     const log = await client.get(url()).header('cookie', cookie)
     log.assertBody([])
+  })
+
+  /** Log a WaterTest through the API and return the created entry. */
+  const log = async (client: ApiClient, body: object) => {
+    const saved = await client.post(url()).header('cookie', cookie).json(body)
+    saved.assertStatus(201)
+    return saved.body()
+  }
+
+  test('corrects supplied fields and replaces Readings wholesale, keeping identity and creation order', async ({
+    client,
+    assert,
+  }) => {
+    const original = await log(client, {
+      at: '2026-11-01',
+      readings: { ammonia: 0.25, nitrate: 20, temperature: 25.144444444444446 },
+      note: 'Original',
+    })
+    const second = await log(client, { at: '2026-11-01', readings: { ph: 7 } })
+    const readings = { ammonia: 0, temperature: 25.144444444444446 }
+    const updated = await client.patch(`${url()}/${original._id}`).header('cookie', cookie).json({
+      readings,
+      _id: second._id,
+      tankId: new Types.ObjectId().toString(),
+      userId: new Types.ObjectId().toString(),
+      createdAt: '2000-01-01',
+    })
+    updated.assertStatus(200)
+    const { updatedAt, ...kept } = updated.body()
+    const { updatedAt: before, ...expected } = original
+    assert.deepEqual(kept, { ...expected, readings })
+    assert.notEqual(updatedAt, before)
+    const cleared = await client
+      .patch(`${url()}/${original._id}`)
+      .bearerToken(jwt)
+      .json({ note: '' })
+    cleared.assertStatus(200)
+    assert.deepEqual(cleared.body().readings, readings)
+    assert.strictEqual(cleared.body().note, '')
+    const entries = await client.get(url()).header('cookie', cookie)
+    entries.assertBody([second, cleared.body()])
+    const moved = await client
+      .patch(`${url()}/${original._id}`)
+      .header('cookie', cookie)
+      .json({ at: '2026-10-01' })
+    moved.assertStatus(200)
+    assert.deepEqual(moved.body().readings, readings)
+    assert.strictEqual(moved.body().at, '2026-10-01')
+  })
+
+  test('deletion and date corrections refresh the latest test date through the final entry', async ({
+    client,
+    assert,
+  }) => {
+    const first = await log(client, { at: '2026-10-01', readings: { nitrate: 1 } })
+    const last = await log(client, { at: '2026-11-01', readings: { nitrate: 2 } })
+    const summary = async (expected: string | null) => {
+      const detail = await client.get(`/api/v1/tanks/${tankId}`).header('cookie', cookie)
+      assert.equal(detail.body().lastWaterTestAt, expected)
+      const dashboard = await client.get('/api/v1/tanks').header('cookie', cookie)
+      assert.equal(dashboard.body()[0].lastWaterTestAt, expected)
+    }
+    const changed = await client
+      .patch(`${url()}/${last._id}`)
+      .header('cookie', cookie)
+      .json({ at: '2026-09-01' })
+    changed.assertStatus(200)
+    await summary('2026-10-01')
+    const removed = await client.delete(`${url()}/${first._id}`).header('cookie', cookie)
+    removed.assertStatus(204)
+    await summary('2026-09-01')
+    const repeated = await client.delete(`${url()}/${first._id}`).header('cookie', cookie)
+    repeated.assertStatus(404)
+    const final = await client.delete(`${url()}/${last._id}`).bearerToken(jwt)
+    final.assertStatus(204)
+    await summary(null)
+    const entries = await client.get(url()).header('cookie', cookie)
+    entries.assertBody([])
+  })
+
+  test('mutation ownership and missing-entry checks run before payload validation', async ({
+    client,
+    assert,
+  }) => {
+    const own = await log(client, { at: '2026-11-01', readings: { nitrate: 20 } })
+    const foreignUser = await createLoggedInUser(client, 'foreign@example.com')
+    const otherTank = await Tank.create({ name: 'Other', volumeLitres: 60, userId })
+    const foreignTank = await Tank.create({
+      name: 'Foreign',
+      volumeLitres: 60,
+      userId: foreignUser.user._id,
+    })
+    const entry = { at: '2026-11-02', readings: { nitrate: 30 } }
+    const other = await WaterTest.create({ ...entry, tankId: otherTank._id, userId })
+    const foreign = await WaterTest.create({
+      ...entry,
+      tankId: foreignTank._id,
+      userId: foreignUser.user._id,
+    })
+    const mismatched = await WaterTest.create({ ...entry, tankId, userId: foreignUser.user._id })
+    for (const [tank, id] of [
+      [tankId, 'abc'],
+      [tankId, '0123456789abcdef0123456z'],
+      [tankId, new Types.ObjectId().toString()],
+      [tankId, other.id],
+      [tankId, foreign.id],
+      [tankId, mismatched.id],
+      [foreignTank.id, foreign.id],
+      ['abc', own._id],
+      [new Types.ObjectId().toString(), own._id],
+    ]) {
+      const path = `${url(tank)}/${id}`
+      // Neither a valid nor an invalid body reaches an entry that is not there.
+      for (const body of [{ readings: {} }, { readings: { nitrate: 99 } }]) {
+        const patch = await client.patch(path).header('cookie', cookie).json(body)
+        patch.assertStatus(404)
+      }
+      const remove = await client.delete(path).header('cookie', cookie)
+      remove.assertStatus(404)
+      for (const response of [
+        await client.patch(path).json({ readings: {} }),
+        await client.delete(path),
+      ]) {
+        response.assertStatus(401)
+        response.assertBody(unauthorized)
+      }
+    }
+    const ownLog = await client.get(url()).header('cookie', cookie)
+    ownLog.assertBody([own])
+    const otherLog = await client.get(url(otherTank.id)).header('cookie', cookie)
+    otherLog.assertBodyContains([{ _id: other.id, readings: { nitrate: 30 } }])
+    const foreignLog = await client
+      .get(url(foreignTank.id))
+      .header('cookie', tokenCookie(foreignUser.login))
+    foreignLog.assertBodyContains([{ _id: foreign.id, readings: { nitrate: 30 } }])
+    assert.lengthOf(otherLog.body(), 1)
+    assert.lengthOf(foreignLog.body(), 1)
+  })
+
+  test('partial updates use create validation and never write a rejected patch', async ({
+    client,
+    assert,
+  }) => {
+    const created = await log(client, {
+      at: '2026-11-01',
+      readings: { nitrate: 20 },
+      note: 'Keep',
+    })
+    for (const [payload, field] of [
+      [{}, ''],
+      [{ userId: new Types.ObjectId().toString(), nonsense: true }, ''],
+      ...[{}, null, [], '20'].map((readings) => [{ readings }, 'readings']),
+      [{ readings: { nitrate: 1, copper: 2 } }, 'readings.copper'],
+      ...[-1, '20', null, true].map((nitrate) => [{ readings: { nitrate } }, 'readings.nitrate']),
+      ...['2026-02-30', '2999-01-01', '', null].map((at) => [{ at }, 'at']),
+      ...[null, 5, [], {}].map((note) => [{ note }, 'note']),
+      // One bad field rejects the whole patch.
+      [{ at: '2026-10-01', readings: { nitrate: -1 } }, 'readings.nitrate'],
+    ] as [object, string][]) {
+      const response = await client
+        .patch(`${url()}/${created._id}`)
+        .header('cookie', cookie)
+        .json(payload)
+      response.assertStatus(400)
+      assert.deepEqual(
+        response.body().errors.map((error: { field: string }) => error.field),
+        [field]
+      )
+    }
+    // With no known Reading at all, the empty-set error may come along too.
+    const unknown = await client
+      .patch(`${url()}/${created._id}`)
+      .header('cookie', cookie)
+      .json({ readings: { copper: 2 } })
+    unknown.assertStatus(400)
+    unknown.assertBodyContains({ errors: [{ field: 'readings.copper' }] })
+    const entries = await client.get(url()).header('cookie', cookie)
+    entries.assertBody([created])
   })
 })

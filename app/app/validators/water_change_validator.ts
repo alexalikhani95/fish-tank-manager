@@ -11,3 +11,9 @@ export const createWaterChangeSchema = z.object({
   percent: z.number().int().min(1).max(100),
   note: z.string().optional(),
 })
+
+export const updateWaterChangeSchema = createWaterChangeSchema
+  .partial()
+  .refine((payload) => Object.keys(payload).length > 0, {
+    message: 'Provide at least one editable field',
+  })
