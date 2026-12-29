@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useOutletContext, useParams } from "react-router";
-import { session, tankQuery, type WaterChange } from "../client";
+import { tankQuery } from "../client";
 import type { User } from "../session";
 import { formatDay } from "../day";
 import { WaterTestLog } from "./water-test-log";
 import { formatVolume } from "../volume";
 import { TankError } from "../components/tank-error";
 import { Title } from "../components/title";
-import { Unavailable } from "../components/unavailable";
+import { WaterChangeLog } from "./water-change-log";
 
 export function TankDetailRoute() {
   const { tankId = "" } = useParams();
@@ -83,49 +83,5 @@ function TankDetail({ tankId }: { tankId: string }) {
       <h2 className="mt-8 mb-2 text-xl font-semibold">Water tests</h2>
       <WaterTestLog tankId={tankId} />
     </section>
-  );
-}
-
-function WaterChangeLog({ tankId }: { tankId: string }) {
-  const log = useQuery({
-    queryKey: ["tanks", tankId, "water-changes"],
-    queryFn: ({ signal }) =>
-      session.request<WaterChange[]>(`tanks/${tankId}/water-changes`, {
-        signal,
-      }),
-  });
-  if (!log.data) {
-    if (log.isPending) return <p role="status">Loading water changes…</p>;
-    return (
-      <Unavailable what="the water changes" retry={() => void log.refetch()} />
-    );
-  }
-  if (log.data.length === 0) {
-    return (
-      <div className="rounded-md bg-muted p-4">
-        <p className="font-semibold">No water changes yet.</p>
-        <p>Use “Log water change” to record the first one.</p>
-      </div>
-    );
-  }
-  return (
-    <ul aria-label="Water change log" className="space-y-3">
-      {log.data.map((change) => (
-        <li
-          key={change._id}
-          className="rounded-md border border-input bg-white p-4"
-        >
-          <p className="flex flex-wrap justify-between gap-x-4">
-            <span className="font-semibold">{formatDay(change.at)}</span>
-            <span>{change.percent}% replaced</span>
-          </p>
-          {change.note && (
-            <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
-              {change.note}
-            </p>
-          )}
-        </li>
-      ))}
-    </ul>
   );
 }

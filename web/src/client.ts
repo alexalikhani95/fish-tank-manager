@@ -49,3 +49,24 @@ export const waterTestsQuery = (tankId: string) => ({
   queryFn: ({ signal }: { signal: AbortSignal }) =>
     session.request<WaterTest[]>(`tanks/${tankId}/water-tests`, { signal }),
 });
+
+export const waterChangesQuery = (tankId: string) => ({
+  queryKey: ["tanks", tankId, "water-changes"],
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    session.request<WaterChange[]>(`tanks/${tankId}/water-changes`, { signal }),
+});
+
+/** Refresh log-derived dates as well as the Tank's cached histories. */
+export async function refreshTankLogs(tankId: string) {
+  await Promise.all([
+    session.client.invalidateQueries({
+      queryKey: ["tanks", tankId],
+      refetchType: "all",
+    }),
+    session.client.invalidateQueries({
+      queryKey: ["tanks"],
+      exact: true,
+      refetchType: "all",
+    }),
+  ]);
+}

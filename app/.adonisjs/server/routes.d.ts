@@ -16,6 +16,8 @@ export type ScannedRoutes = {
     'tanks.destroy': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
     'water_changes.index': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
     'water_changes.store': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
+    'water_changes.update': { paramsTuple: [ParamValue,ParamValue]; params: {'tankId': ParamValue,'id': ParamValue} }
+    'water_changes.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'tankId': ParamValue,'id': ParamValue} }
     'water_tests.index': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
     'water_tests.store': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
   }
@@ -44,9 +46,11 @@ export type ScannedRoutes = {
   PATCH: {
     'me.update': { paramsTuple?: []; params?: {} }
     'tanks.update': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
+    'water_changes.update': { paramsTuple: [ParamValue,ParamValue]; params: {'tankId': ParamValue,'id': ParamValue} }
   }
   DELETE: {
     'tanks.destroy': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
+    'water_changes.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'tankId': ParamValue,'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {
