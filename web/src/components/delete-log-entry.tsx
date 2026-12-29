@@ -4,6 +4,23 @@ import { session, refreshTankLogs, useOnline } from "../client";
 import { ApiError } from "../session";
 import { Button } from "./ui/button";
 
+// The deleted row held focus, so its confirmation takes it over.
+const focusOnMount = (element: HTMLElement | null) => element?.focus();
+
+/** The log's announcement after `DeleteLogEntry` completes. */
+export function DeletedMessage({ children }: { children: string }) {
+  return (
+    <p
+      ref={focusOnMount}
+      tabIndex={-1}
+      role="status"
+      className="mb-4 rounded-md bg-muted p-4"
+    >
+      {children}
+    </p>
+  );
+}
+
 /**
  * Native modal supplies focus trapping, Escape and focus restoration. Dismissal
  * always goes through `close()`, because unmounting an open dialog loses focus.

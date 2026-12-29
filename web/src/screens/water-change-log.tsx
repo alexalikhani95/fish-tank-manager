@@ -4,11 +4,8 @@ import { Link } from "react-router";
 import { waterChangesQuery, type WaterChange } from "../client";
 import { formatDay } from "../day";
 import { Unavailable } from "../components/unavailable";
-import { DeleteLogEntry } from "../components/delete-log-entry";
+import { DeletedMessage, DeleteLogEntry } from "../components/delete-log-entry";
 import { Button } from "../components/ui/button";
-
-// The deleted row held focus, so its confirmation takes it over.
-const focusOnMount = (element: HTMLElement | null) => element?.focus();
 
 export function WaterChangeLog({ tankId }: { tankId: string }) {
   const log = useQuery(waterChangesQuery(tankId));
@@ -22,16 +19,7 @@ export function WaterChangeLog({ tankId }: { tankId: string }) {
   }
   return (
     <>
-      {message && (
-        <p
-          ref={focusOnMount}
-          tabIndex={-1}
-          role="status"
-          className="mb-4 rounded-md bg-muted p-4"
-        >
-          {message}
-        </p>
-      )}
+      {message && <DeletedMessage>{message}</DeletedMessage>}
       {log.data.length === 0 ? (
         <div className="rounded-md bg-muted p-4">
           <p className="font-semibold">No water changes yet.</p>

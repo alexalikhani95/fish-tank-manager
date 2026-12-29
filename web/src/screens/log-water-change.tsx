@@ -15,7 +15,7 @@ import { localToday } from "../day";
 import { Button } from "../components/ui/button";
 import { Field } from "../components/field";
 import { TankError } from "../components/tank-error";
-import { Unavailable } from "../components/unavailable";
+import { EditLogEntry } from "../components/edit-log-entry";
 import { Title } from "../components/title";
 
 export function LogWaterChangeRoute() {
@@ -41,51 +41,25 @@ function LogWaterChange({
   const tank = useQuery(tankQuery(tankId));
   if (tank.data)
     return entryId !== null ? (
-      <EditWaterChange
+      <EditLogEntry
         tankId={tankId}
-        name={tank.data.name}
         entryId={entryId}
-      />
+        query={waterChangesQuery(tankId)}
+        label="water change"
+      >
+        {(entry) => (
+          <WaterChangeForm
+            tankId={tankId}
+            name={tank.data.name}
+            entry={entry}
+          />
+        )}
+      </EditLogEntry>
     ) : (
       <WaterChangeForm tankId={tankId} name={tank.data.name} />
     );
   if (tank.isPending) return <p role="status">Loading Tank…</p>;
   return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
-}
-
-function EditWaterChange({
-  tankId,
-  name,
-  entryId,
-}: {
-  tankId: string;
-  name: string;
-  entryId: string;
-}) {
-  // Open the form only from a log fetched since this screen mounted: a cached one
-  // may hold old values, or lack the entry. Once open, it stays open through later
-  // failed refetches. isFetchedAfterMount alone is also true after a failed fetch.
-  const log = useQuery({
-    ...waterChangesQuery(tankId),
-    refetchOnMount: "always",
-  });
-  const [opened, setOpened] = useState(false);
-  if (!opened && log.isFetchedAfterMount && log.isSuccess) setOpened(true);
-  const entry = log.data?.find((change) => change._id === entryId);
-  if (opened && entry)
-    return <WaterChangeForm tankId={tankId} name={name} entry={entry} />;
-  if (log.isFetching) return <p role="status">Loading water changes…</p>;
-  if (log.isError)
-    return (
-      <Unavailable what="the water changes" retry={() => void log.refetch()} />
-    );
-  return (
-    <section>
-      <Title>Water change unavailable</Title>
-      <p>This water change is no longer available.</p>
-      <Link to={`/tanks/${tankId}`}>Back to Tank</Link>
-    </section>
-  );
 }
 
 function WaterChangeForm({

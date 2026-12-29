@@ -1,48 +1,116 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useOutletContext, useParams } from "react-router";
+import {
+  Link,
+  useNavigate,
+  useOutletContext,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import {
   session,
   tankQuery,
   waterTestsQuery,
+  refreshTankLogs,
   useOnline,
   type WaterTest,
 } from "../client";
 import { ApiError, type User } from "../session";
 import { localToday } from "../day";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
-import { toCelsius } from "../temperature";
+import { fromCelsius, toCelsius } from "../temperature";
 import { Button } from "../components/ui/button";
 import { Field } from "../components/field";
+import { EditLogEntry } from "../components/edit-log-entry";
 import { TankError } from "../components/tank-error";
 import { Title } from "../components/title";
 
 export function LogWaterTestRoute() {
   const { tankId = "" } = useParams();
-  return <LogWaterTest key={tankId} tankId={tankId} />;
+  const [search] = useSearchParams();
+  const entryId = search.get("id");
+  return (
+    <LogWaterTest
+      key={`${tankId}:${entryId ?? "new"}`}
+      tankId={tankId}
+      entryId={entryId}
+    />
+  );
 }
 
-function LogWaterTest({ tankId }: { tankId: string }) {
+function LogWaterTest({
+  tankId,
+  entryId,
+}: {
+  tankId: string;
+  entryId: string | null;
+}) {
   const tank = useQuery(tankQuery(tankId));
-  if (tank.data) return <WaterTestForm tankId={tankId} name={tank.data.name} />;
+  if (tank.data)
+    return entryId !== null ? (
+      <EditLogEntry
+        tankId={tankId}
+        entryId={entryId}
+        query={waterTestsQuery(tankId)}
+        label="water test"
+      >
+        {(entry) => (
+          <WaterTestForm tankId={tankId} name={tank.data.name} entry={entry} />
+        )}
+      </EditLogEntry>
+    ) : (
+      <WaterTestForm tankId={tankId} name={tank.data.name} />
+    );
   if (tank.isPending) return <p role="status">Loading Tank…</p>;
   return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
 }
 
-function WaterTestForm({ tankId, name }: { tankId: string; name: string }) {
+/** Stored Readings as input text; Fahrenheit drops floating-point noise. */
+function readingInputs(
+  readings: WaterTest["readings"],
+  temperatureUnit: User["temperatureUnit"],
+): Partial<Record<Parameter, string>> {
+  return Object.fromEntries(
+    Object.entries(readings).map(([key, value]) => [
+      key,
+      String(
+        key === "temperature" && temperatureUnit === "F"
+          ? Number(fromCelsius(value, "F").toPrecision(12))
+          : value,
+      ),
+    ]),
+  );
+}
+
+function WaterTestForm({
+  tankId,
+  name,
+  entry,
+}: {
+  tankId: string;
+  name: string;
+  entry?: WaterTest;
+}) {
   const user = useOutletContext<User>();
+  // Typed and prefilled numbers keep their unit if the preference changes meanwhile.
+  const [temperatureUnit] = useState(user.temperatureUnit);
   const online = useOnline();
   const navigate = useNavigate();
-  const [at, setAt] = useState(localToday);
-  const [values, setValues] = useState<Partial<Record<Parameter, string>>>({});
-  const [note, setNote] = useState("");
+  const [at, setAt] = useState(entry?.at ?? localToday);
+  // Compare with the values first shown, not a later background refetch.
+  const [original] = useState(entry);
+  const [shown] = useState(() =>
+    readingInputs(entry?.readings ?? {}, temperatureUnit),
+  );
+  const [values, setValues] = useState(shown);
+  const [note, setNote] = useState(entry?.note ?? "");
   const [checked, setChecked] = useState(false);
   const feedback = useRef<HTMLDivElement>(null);
   const minimum = (key: Parameter) =>
-    key === "temperature" && user.temperatureUnit === "F" ? 32 : 0;
+    key === "temperature" && temperatureUnit === "F" ? 32 : 0;
   const unit = (key: Parameter) =>
-    key === "temperature" ? `°${user.temperatureUnit}` : PARAMETERS[key].unit;
+    key === "temperature" ? `°${temperatureUnit}` : PARAMETERS[key].unit;
   const entered = parameterKeys.filter(
     (key) => (values[key] ?? "").trim() !== "",
   );
@@ -50,35 +118,51 @@ function WaterTestForm({ tankId, name }: { tankId: string; name: string }) {
     const value = Number(values[key]);
     return !Number.isFinite(value) || value < minimum(key);
   });
+  const untouched = (key: Parameter) =>
+    shown[key] !== undefined && Number(values[key]) === Number(shown[key]);
   const readings = Object.fromEntries(
     entered.map((key) => [
       key,
-      key === "temperature"
-        ? toCelsius(Number(values[key]), user.temperatureUnit)
-        : Number(values[key]),
+      // Converting an untouched Fahrenheit value back could change what is stored.
+      untouched(key)
+        ? original!.readings[key]
+        : key === "temperature"
+          ? toCelsius(Number(values[key]), temperatureUnit)
+          : Number(values[key]),
     ]),
   );
+  const readingsChanged =
+    entered.length !== Object.keys(shown).length || !entered.every(untouched);
+  // Once a save may have been recorded, the first values no longer tell us what
+  // the server holds: send every field, and never go back to a partial patch.
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const sendAll = !original || unconfirmed;
+  const patch = {
+    ...(sendAll || at !== original.at ? { at } : {}),
+    ...(sendAll || readingsChanged ? { readings } : {}),
+    // Creating omits an empty note; editing sends "" to clear one.
+    ...((original && unconfirmed) || note !== (original?.note ?? "")
+      ? { note }
+      : {}),
+  };
+  const changed = sendAll || Object.keys(patch).length > 0;
+  // isPending renders too late to stop the second click of a double-click.
+  const sending = useRef(false);
   const mutation = useMutation({
     mutationFn: () =>
-      session.request<WaterTest>(`tanks/${tankId}/water-tests`, {
-        method: "POST",
-        body: JSON.stringify({ at, readings, ...(note && { note }) }),
-      }),
+      session.request<WaterTest>(
+        `tanks/${tankId}/water-tests${original ? `/${original._id}` : ""}`,
+        {
+          method: original ? "PATCH" : "POST",
+          body: JSON.stringify(patch),
+        },
+      ),
     onSettled: async (_test, error) => {
       // Validation errors did not write. An unknown outcome may have committed,
       // so refresh cached logs and summaries before offering “check the log”.
       if (error instanceof ApiError && error.status === 400) return;
-      await Promise.all([
-        session.client.invalidateQueries({
-          queryKey: ["tanks", tankId],
-          refetchType: "all",
-        }),
-        session.client.invalidateQueries({
-          queryKey: ["tanks"],
-          exact: true,
-          refetchType: "all",
-        }),
-      ]);
+      if (error) setUnconfirmed(true);
+      await refreshTankLogs(tankId);
       if (error) return;
       // The Dashboard entry point may not have loaded a history query yet.
       await session.client.prefetchQuery(waterTestsQuery(tankId));
@@ -89,6 +173,7 @@ function WaterTestForm({ tankId, name }: { tankId: string; name: string }) {
     if (mutation.isError) feedback.current?.focus();
   }, [mutation.isError]);
   const error = mutation.error;
+  const gone = !!original && error instanceof ApiError && error.status === 404;
   const serverErrors =
     error instanceof ApiError && error.status === 400 ? error.errors : [];
   const fieldError = (field: string, local: string | false) =>
@@ -100,7 +185,7 @@ function WaterTestForm({ tankId, name }: { tankId: string; name: string }) {
   const atInvalid = !/^\d{4}-\d{2}-\d{2}$/.test(at);
   return (
     <section>
-      <Title>Log water test</Title>
+      <Title>{original ? "Edit water test" : "Log water test"}</Title>
       <p className="-mt-4 mb-6 break-words text-muted-foreground">{name}</p>
       <form
         noValidate
@@ -116,7 +201,19 @@ function WaterTestForm({ tankId, name }: { tankId: string; name: string }) {
                 ? "test-ammonia"
                 : null;
           if (firstInvalid) document.getElementById(firstInvalid)?.focus();
-          else if (online && !mutation.isPending) mutation.mutate();
+          else if (
+            online &&
+            !mutation.isPending &&
+            changed &&
+            !sending.current
+          ) {
+            sending.current = true;
+            mutation.mutate(undefined, {
+              onSettled: () => {
+                sending.current = false;
+              },
+            });
+          }
         }}
       >
         {error && (
@@ -128,12 +225,17 @@ function WaterTestForm({ tankId, name }: { tankId: string; name: string }) {
           >
             {serverErrors.length ? (
               "Check the highlighted fields."
+            ) : gone ? (
+              <>
+                This water test is no longer available.{" "}
+                <Link to={`/tanks/${tankId}`}>Check the log</Link>.
+              </>
             ) : (
               <>
                 Your water test was not confirmed as saved. It may or may not
                 have been recorded. Before trying again,{" "}
-                <Link to={`/tanks/${tankId}`}>check the log</Link> so it isn’t
-                logged twice.
+                <Link to={`/tanks/${tankId}`}>check the log</Link>
+                {original ? "." : " so it isn’t logged twice."}
               </>
             )}
           </div>
@@ -189,12 +291,20 @@ function WaterTestForm({ tankId, name }: { tankId: string; name: string }) {
         />
         <Button
           type="submit"
-          disabled={!online || mutation.isPending}
+          disabled={!online || mutation.isPending || !changed || gone}
           className="min-h-12 w-full"
         >
           {mutation.isPending ? "Saving…" : "Save water test"}
         </Button>
       </form>
+      {original && !mutation.isPending && (
+        <Link
+          to={`/tanks/${tankId}`}
+          className="mt-4 inline-flex min-h-11 items-center"
+        >
+          Cancel
+        </Link>
+      )}
     </section>
   );
 }
