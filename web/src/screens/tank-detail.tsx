@@ -3,6 +3,7 @@ import { Link, useLocation, useOutletContext, useParams } from "react-router";
 import { session, tankQuery, type WaterChange } from "../client";
 import type { User } from "../session";
 import { formatDay } from "../day";
+import { WaterTestLog } from "./water-test-log";
 import { formatVolume } from "../volume";
 import { TankError } from "../components/tank-error";
 import { Title } from "../components/title";
@@ -16,7 +17,11 @@ export function TankDetailRoute() {
 
 function TankDetail({ tankId }: { tankId: string }) {
   const user = useOutletContext<User>();
-  const saved = (useLocation().state as { saved?: boolean } | null)?.saved;
+  const state = useLocation().state as {
+    saved?: boolean;
+    waterTestSaved?: boolean;
+  } | null;
+  const saved = state?.saved;
   const tank = useQuery(tankQuery(tankId));
   // Loaded data stays visible if a later refetch fails (e.g. offline).
   if (!tank.data) {
@@ -32,6 +37,11 @@ function TankDetail({ tankId }: { tankId: string }) {
           Water change saved.
         </p>
       )}
+      {state?.waterTestSaved && (
+        <p role="status" className="mb-6 rounded-md bg-muted p-4">
+          Water test saved.
+        </p>
+      )}
       <dl className="mb-6 space-y-3">
         <div>
           <dt className="text-sm text-muted-foreground">Volume</dt>
@@ -43,6 +53,14 @@ function TankDetail({ tankId }: { tankId: string }) {
           <dt className="text-sm text-muted-foreground">Last water change</dt>
           <dd className="m-0 text-lg">{last ? formatDay(last) : "None yet"}</dd>
         </div>
+        <div>
+          <dt className="text-sm text-muted-foreground">Last water test</dt>
+          <dd className="m-0 text-lg">
+            {tank.data.lastWaterTestAt
+              ? formatDay(tank.data.lastWaterTestAt)
+              : "None yet"}
+          </dd>
+        </div>
       </dl>
       <p className="mb-6">
         <Link
@@ -52,8 +70,18 @@ function TankDetail({ tankId }: { tankId: string }) {
           Log water change
         </Link>
       </p>
+      <p className="mb-6">
+        <Link
+          to={`/tanks/${tankId}/water-test`}
+          className="inline-flex min-h-11 items-center"
+        >
+          Log water test
+        </Link>
+      </p>
       <h2 className="mb-2 text-xl font-semibold">Water changes</h2>
       <WaterChangeLog tankId={tankId} />
+      <h2 className="mt-8 mb-2 text-xl font-semibold">Water tests</h2>
+      <WaterTestLog tankId={tankId} />
     </section>
   );
 }

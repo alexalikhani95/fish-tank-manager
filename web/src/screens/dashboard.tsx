@@ -45,6 +45,11 @@ export function Dashboard() {
                     ? `Last water change: ${formatDay(tank.lastWaterChangeAt)}`
                     : "No water changes yet."}
                 </span>
+                <span className="text-sm text-muted-foreground">
+                  {tank.lastWaterTestAt
+                    ? `Last water test: ${formatDay(tank.lastWaterTestAt)}`
+                    : "No water tests yet."}
+                </span>
               </Link>
               <Link
                 to={`/tanks/${tank._id}/water-change`}
@@ -52,6 +57,13 @@ export function Dashboard() {
                 className="mt-1 inline-flex min-h-11 items-center"
               >
                 Log water change
+              </Link>
+              <Link
+                to={`/tanks/${tank._id}/water-test`}
+                aria-label={`Log water test for ${tank.name}`}
+                className="ml-4 mt-1 inline-flex min-h-11 items-center"
+              >
+                Log water test
               </Link>
             </li>
           ))}
