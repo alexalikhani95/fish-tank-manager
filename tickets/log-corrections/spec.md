@@ -53,3 +53,15 @@ Offer Edit and Delete on each entry in a Tank's WaterChange and WaterTest logs. 
 ## Stop 2 decisions
 
 The keeper approved all three tickets and asked to start building. The approved backup rule allows an empty or absent WaterChange collection while retaining the required User and Tank checks and exact dump/restore verification.
+
+## Discovered
+
+- Reuse `DeleteLogEntry` (example: `water-change-log.tsx`), rendered only while an entry is selected. Dismiss it only through its internal `close()`; unmounting it while open loses focus. `focusOnMount` is local to `water-change-log.tsx`; share it rather than copy it.
+- `refreshTankLogs(tankId)` in `web/src/client.ts` refreshes both logs and both summaries. `log-water-test.tsx` still has an inline copy to replace.
+- Edit forms compare against the values first shown, not the live query entry, and compare numbers, not input text. For Fahrenheit, track whether the field was touched: converting back can silently change the stored value.
+- Send `""` to clear a note. Treat a 404 as "entry gone" only when editing, not when creating.
+- API: check the entry exists before validating the body, or a missing entry with an invalid body returns 400 instead of 404.
+- Browser tests: Tanks from earlier tests stay on the Dashboard, so scope locators by Tank name. Unscoped `status` or `dialog` locators may match both logs once WaterTests have controls.
+- Copy the edit pattern from `log-water-change.tsx`: `EditWaterChange` opens the form only after a successful fetch since mount, then keeps it open; order is form, loading, retry, missing; the route stays keyed by Tank and entry.
+- After an unconfirmed save, every later save sends all fields (untouched Readings keep their canonical values). A 400 does not count as unconfirmed.
+- Guard submit synchronously with the `sending` ref. `log-water-test.tsx` lacks it, so a double-click on create likely logs a WaterTest twice today; fix it in ticket 03.
