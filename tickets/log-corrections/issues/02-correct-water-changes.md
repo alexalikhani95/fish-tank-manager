@@ -1,6 +1,6 @@
 # 02: Edit or delete a WaterChange from its log
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 Label: new design (first per-entry edit and delete flow; existing Tank-scoped API and log form patterns)
 Risky: yes — new persistent mutations, ownership and destructive confirmation.

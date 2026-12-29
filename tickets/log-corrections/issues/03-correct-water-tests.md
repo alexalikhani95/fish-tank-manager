@@ -1,6 +1,6 @@
 # 03: Edit or delete a WaterTest from its log
 
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 Label: new design (retain canonical Readings during edits; reuse WaterChange confirmation and the existing WaterTest form)
 Risky: yes — owned destructive mutations, full Reading replacement and canonical temperature precision.

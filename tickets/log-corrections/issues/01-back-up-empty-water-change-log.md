@@ -1,6 +1,6 @@
 # 01: Keep backups working with an empty WaterChange log
 
-Status: ready-for-agent
+Status: done
 Blocked by: none
 Label: pattern (existing dump and restore procedure)
 Risky: yes — adjusts the production backup's acceptance criteria.
