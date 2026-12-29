@@ -16,18 +16,22 @@ export type ScannedRoutes = {
     'tanks.destroy': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
     'water_changes.index': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
     'water_changes.store': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
+    'water_tests.index': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
+    'water_tests.store': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
   }
   GET: {
     'me.show': { paramsTuple?: []; params?: {} }
     'tanks.index': { paramsTuple?: []; params?: {} }
     'tanks.show': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
     'water_changes.index': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
+    'water_tests.index': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
   }
   HEAD: {
     'me.show': { paramsTuple?: []; params?: {} }
     'tanks.index': { paramsTuple?: []; params?: {} }
     'tanks.show': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
     'water_changes.index': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
+    'water_tests.index': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
   }
   POST: {
     'auth.register': { paramsTuple?: []; params?: {} }
@@ -35,6 +39,7 @@ export type ScannedRoutes = {
     'auth.logout': { paramsTuple?: []; params?: {} }
     'tanks.store': { paramsTuple?: []; params?: {} }
     'water_changes.store': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
+    'water_tests.store': { paramsTuple: [ParamValue]; params: {'tankId': ParamValue} }
   }
   PATCH: {
     'me.update': { paramsTuple?: []; params?: {} }

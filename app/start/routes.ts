@@ -51,6 +51,8 @@ router
         router.delete('tanks/:tankId', [controllers.Tanks, 'destroy'])
         router.get('tanks/:tankId/water-changes', [controllers.WaterChanges, 'index'])
         router.post('tanks/:tankId/water-changes', [controllers.WaterChanges, 'store'])
+        router.get('tanks/:tankId/water-tests', [controllers.WaterTests, 'index'])
+        router.post('tanks/:tankId/water-tests', [controllers.WaterTests, 'store'])
       })
       .use([middleware.auth(), middleware.tank()])
   })

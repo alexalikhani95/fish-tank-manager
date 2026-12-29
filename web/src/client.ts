@@ -10,6 +10,13 @@ export type Tank = {
   volumeLitres: number;
   // Derived by GET tanks and GET tanks/:tankId; a just-created Tank has none.
   lastWaterChangeAt?: string | null;
+  lastWaterTestAt?: string | null;
+};
+export type WaterTest = {
+  _id: string;
+  at: string;
+  readings: Partial<Record<import("./parameters").Parameter, number>>;
+  note?: string;
 };
 export type WaterChange = {
   _id: string;
@@ -35,4 +42,10 @@ export const tankQuery = (tankId: string) => ({
   queryKey: ["tanks", tankId],
   queryFn: ({ signal }: { signal: AbortSignal }) =>
     session.request<Tank>(`tanks/${tankId}`, { signal }),
+});
+
+export const waterTestsQuery = (tankId: string) => ({
+  queryKey: ["tanks", tankId, "water-tests"],
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    session.request<WaterTest[]>(`tanks/${tankId}/water-tests`, { signal }),
 });

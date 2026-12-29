@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { Tank } from '#models/tank'
 import { WaterChange } from '#models/water_change'
+import { WaterTest } from '#models/water_test'
 import { createTankSchema, updateTankSchema } from '#validators/tank_validator'
 
 /**
@@ -10,17 +11,23 @@ import { createTankSchema, updateTankSchema } from '#validators/tank_validator'
  * → Ownership).
  */
 export default class TanksController {
-  /** GET /api/v1/tanks — each Tank with its derived `lastWaterChangeAt`. */
+  /** GET /api/v1/tanks — each Tank with its derived log summaries. */
   async index({ userId }: HttpContext) {
     const tanks = await Tank.find({ userId }).sort({ createdAt: -1, _id: -1 })
     const latest = await WaterChange.aggregate<{ _id: unknown; at: string }>([
       { $match: { userId, tankId: { $in: tanks.map((tank) => tank._id) } } },
       { $group: { _id: '$tankId', at: { $max: '$at' } } },
     ])
+    const latestTests = await WaterTest.aggregate<{ _id: unknown; at: string }>([
+      { $match: { userId, tankId: { $in: tanks.map((tank) => tank._id) } } },
+      { $group: { _id: '$tankId', at: { $max: '$at' } } },
+    ])
+    const latestTestByTank = new Map(latestTests.map((row) => [String(row._id), row.at]))
     const latestByTank = new Map(latest.map((row) => [String(row._id), row.at]))
     return tanks.map((tank) => ({
       ...tank.toJSON(),
       lastWaterChangeAt: latestByTank.get(tank.id) ?? null,
+      lastWaterTestAt: latestTestByTank.get(tank.id) ?? null,
     }))
   }
 
@@ -31,10 +38,15 @@ export default class TanksController {
     return response.created(tank)
   }
 
-  /** GET /api/v1/tanks/:tankId — the Tank with its derived `lastWaterChangeAt`. */
+  /** GET /api/v1/tanks/:tankId — the Tank with its derived log summaries. */
   async show({ tank, userId }: HttpContext) {
     const latest = await WaterChange.findOne({ tankId: tank._id, userId }).sort({ at: -1 })
-    return { ...tank.toJSON(), lastWaterChangeAt: latest?.at ?? null }
+    const latestTest = await WaterTest.findOne({ tankId: tank._id, userId }).sort({ at: -1 })
+    return {
+      ...tank.toJSON(),
+      lastWaterChangeAt: latest?.at ?? null,
+      lastWaterTestAt: latestTest?.at ?? null,
+    }
   }
 
   /** PATCH /api/v1/tanks/:tankId */
@@ -50,13 +62,14 @@ export default class TanksController {
 
   /**
    * DELETE /api/v1/tanks/:tankId — children first, no transaction, so a failure
-   * part-way leaves a Tank with an empty log, never WaterChanges without a Tank
+   * part-way leaves a Tank with an empty log, never log entries without a Tank
    * (docs/design/lld.md → Cascade delete). Errors propagate as a 500.
    */
   async destroy({ response, tank, userId }: HttpContext) {
     await WaterChange.deleteMany({ tankId: tank._id, userId })
+    await WaterTest.deleteMany({ tankId: tank._id, userId })
     await Tank.deleteOne({ _id: tank._id, userId })
-    // WaterTests and the S3 photo join the cascade with those features.
+    // The S3 photo joins the cascade with that feature.
     return response.noContent()
   }
 }

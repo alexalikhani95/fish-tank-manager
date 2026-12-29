@@ -144,7 +144,9 @@ test("empty install: signup → Tank → logout → login → WaterChange → re
   await expect(log).toContainText("1 Nov 2026");
   await expect(log).toContainText("25% replaced");
   await expect(log).toContainText("Cleaned the filter");
-  await expect(page.getByText("None yet")).toHaveCount(0);
+  await expect(
+    page.getByText("Last water change", { exact: true }).locator(".."),
+  ).toContainText("1 Nov 2026");
   await page.reload();
   await expect(log).toContainText("25% replaced");
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
