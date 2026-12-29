@@ -110,6 +110,7 @@ export function DeleteLogEntry({
         <Button
           ref={cancel}
           type="button"
+          className="border border-input bg-white text-foreground hover:bg-muted"
           onClick={close}
           disabled={mutation.isPending}
         >
@@ -117,6 +118,7 @@ export function DeleteLogEntry({
         </Button>
         <Button
           type="button"
+          className="bg-destructive text-white hover:bg-destructive/90"
           disabled={!online || mutation.isPending}
           onClick={() => {
             if (sending.current) return;
