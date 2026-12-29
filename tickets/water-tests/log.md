@@ -13,3 +13,10 @@ implement 01 · gpt-6.1-sol · n/a
 review 01 · gpt-6.1-sol · n/a
 VERDICT review-01 blockers=0 total=0 file=tickets/water-tests/checks/review-01.md
 built 01 9fa3239
+implement 02 · gpt-6.1-sol · n/a
+review 02 · gpt-6.1-sol · n/a
+VERDICT review-02 blockers=1 total=1 file=tickets/water-tests/checks/review-02.md
+fix 02 · gpt-6.1-sol · n/a
+recheck 02 · gpt-6.1-sol · n/a
+VERDICT review-02-recheck blockers=0 total=0 file=tickets/water-tests/checks/review-02.md
+built 02 823aafa
