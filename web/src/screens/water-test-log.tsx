@@ -1,21 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useOutletContext } from "react-router";
 import { waterTestsQuery, type WaterTest } from "../client";
 import type { User } from "../session";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
-import { formatTemperature } from "../temperature";
+import { formatTemperature, temperatureText } from "../temperature";
 import { formatDay } from "../day";
 import { Unavailable } from "../components/unavailable";
 import { DeletedMessage, DeleteLogEntry } from "../components/delete-log-entry";
 import { Button } from "../components/ui/button";
 import { WaterTestTrend } from "./water-test-trend";
 
+// The Parameter last picked on a Trend, kept while an edit form replaces Tank
+// detail. Opening another Tank forgets it.
+let picked: { tankId: string; parameter: Parameter } | undefined;
+
 export function WaterTestLog({ tankId }: { tankId: string }) {
   const user = useOutletContext<User>();
   const log = useQuery(waterTestsQuery(tankId));
   const [selected, setSelected] = useState<WaterTest | null>(null);
   const [message, setMessage] = useState("");
+  useEffect(() => {
+    if (picked?.tankId !== tankId) picked = undefined;
+  }, [tankId]);
   if (!log.data) {
     if (log.isPending) return <p role="status">Loading water tests…</p>;
     return (
@@ -30,9 +37,16 @@ export function WaterTestLog({ tankId }: { tankId: string }) {
       ? formatTemperature(value, user.temperatureUnit)
       : `${value.toFixed(PARAMETERS[key].decimals)} ${PARAMETERS[key].unit}`;
   };
-  const summary = (test: WaterTest) =>
+  // Same-day entries can round to the same text; exact values tell them apart.
+  const formatExact = (test: WaterTest, key: Parameter) => {
+    const value = test.readings[key]!;
+    return key === "temperature"
+      ? `${temperatureText(value, user.temperatureUnit)} °${user.temperatureUnit}`
+      : `${value} ${PARAMETERS[key].unit}`;
+  };
+  const summary = (test: WaterTest, formatReading = format) =>
     tested(test)
-      .map((key) => `${PARAMETERS[key].label} ${format(test, key)}`)
+      .map((key) => `${PARAMETERS[key].label} ${formatReading(test, key)}`)
       .join(", ");
   return (
     <>
@@ -92,6 +106,10 @@ export function WaterTestLog({ tankId }: { tankId: string }) {
           <WaterTestTrend
             tests={log.data}
             temperatureUnit={user.temperatureUnit}
+            initial={picked?.tankId === tankId ? picked.parameter : undefined}
+            onPick={(parameter) => {
+              picked = { tankId, parameter };
+            }}
           />
         </>
       )}
@@ -107,7 +125,7 @@ export function WaterTestLog({ tankId }: { tankId: string }) {
           }}
         >
           <p>
-            {formatDay(selected.at)} — {summary(selected)}
+            {formatDay(selected.at)} — {summary(selected, formatExact)}
           </p>
           {selected.note && <p>{selected.note}</p>}
         </DeleteLogEntry>

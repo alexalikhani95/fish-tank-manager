@@ -24,3 +24,4 @@ On a Tank's WaterTest log, the keeper can correct an entry or remove it. Its Tre
 - Implementation complete; awaiting parent review. Status remains `ready-for-agent` until the merge step. Check results: `docs/status.md` → Log corrections. Real-phone verification follows deployment.
 - The create form did log a WaterTest twice on a double-click (browser test seen failing with two entries before the fix).
 - The edit loader moved out of `log-water-change.tsx` into shared `EditLogEntry`, and the deletion message into `DeletedMessage`, so both logs use one copy.
+- Review 03 findings 1, 2, 3 and 5 fixed: an explicit Trend pick survives an edit, the delete confirmation shows unrounded Readings, the two form safeguards have tests, and the checks were rerun on Node 24.11.1. Finding 4 (`main.tsx`) is left for the User to decide.

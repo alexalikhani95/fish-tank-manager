@@ -19,7 +19,7 @@ import {
 import { ApiError, type User } from "../session";
 import { localToday } from "../day";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
-import { fromCelsius, toCelsius } from "../temperature";
+import { temperatureText, toCelsius } from "../temperature";
 import { Button } from "../components/ui/button";
 import { Field } from "../components/field";
 import { EditLogEntry } from "../components/edit-log-entry";
@@ -66,7 +66,7 @@ function LogWaterTest({
   return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
 }
 
-/** Stored Readings as input text; Fahrenheit drops floating-point noise. */
+/** Stored Readings as input text, at full precision. */
 function readingInputs(
   readings: WaterTest["readings"],
   temperatureUnit: User["temperatureUnit"],
@@ -74,11 +74,9 @@ function readingInputs(
   return Object.fromEntries(
     Object.entries(readings).map(([key, value]) => [
       key,
-      String(
-        key === "temperature" && temperatureUnit === "F"
-          ? Number(fromCelsius(value, "F").toPrecision(12))
-          : value,
-      ),
+      key === "temperature"
+        ? temperatureText(value, temperatureUnit)
+        : String(value),
     ]),
   );
 }
@@ -145,7 +143,7 @@ function WaterTestForm({
       ? { note }
       : {}),
   };
-  const changed = sendAll || Object.keys(patch).length > 0;
+  const changed = Object.keys(patch).length > 0;
   // isPending renders too late to stop the second click of a double-click.
   const sending = useRef(false);
   const mutation = useMutation({

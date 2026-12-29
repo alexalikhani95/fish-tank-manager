@@ -96,7 +96,7 @@ function WaterChangeForm({
       ? { note }
       : {}),
   };
-  const changed = sendAll || Object.keys(patch).length > 0;
+  const changed = Object.keys(patch).length > 0;
   // isPending renders too late to stop the second click of a double-click.
   const sending = useRef(false);
   const mutation = useMutation({

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTank, signIn } from "./helpers";
+import { createTank, openInApp, signIn } from "./helpers";
 
 test("WaterChange form: field errors, offline-disabled save, unconfirmed save, same-day order and separate logs", async ({
   page,
@@ -468,10 +468,7 @@ test("direct edit loading, retry, state isolation and entries removed elsewhere"
   const percent = page.getByLabel("Percentage replaced (%)");
   await expect(percent).toHaveValue("20");
   await percent.fill("99");
-  await page.evaluate((path) => {
-    history.pushState({}, "", path);
-    dispatchEvent(new PopStateEvent("popstate"));
-  }, `/tanks/${tankId}/water-change?id=${entries[1]._id}`);
+  await openInApp(page, `/tanks/${tankId}/water-change?id=${entries[1]._id}`);
   await expect(percent).toHaveValue("30");
   await page.evaluate(
     async ({ tankId, id }) => {
@@ -537,14 +534,6 @@ function createChange(page: Page, tankId: string, percent: number) {
     },
     { tankId, percent },
   );
-}
-
-/** Follow a link inside the running app, keeping its cached logs. */
-function openInApp(page: Page, path: string) {
-  return page.evaluate((path) => {
-    history.pushState({}, "", path);
-    dispatchEvent(new PopStateEvent("popstate"));
-  }, path);
 }
 
 test("after an unconfirmed edit, a field set back to its first value is still saved", async ({

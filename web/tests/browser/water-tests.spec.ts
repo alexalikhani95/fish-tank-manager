@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTank, signIn } from "./helpers";
+import { createTank, openInApp, signIn } from "./helpers";
 
 test("WaterTests save partial Readings, preserve zero and show history and both summaries", async ({
   page,
@@ -201,22 +201,17 @@ test("WaterTest Fahrenheit entry: validation, offline retention, pending and unc
     await page.reload();
     await expect(log).toContainText("Temperature: 77.3 °F");
     // Client-side Tank switches remount both history and form values.
-    const switchTo = async (path: string) =>
-      page.evaluate((path) => {
-        history.pushState({}, "", path);
-        dispatchEvent(new PopStateEvent("popstate"));
-      }, path);
-    await switchTo(`/tanks/${otherId}`);
+    await openInApp(page, `/tanks/${otherId}`);
     await expect(
       page.getByRole("heading", { name: "Untested Tank" }),
     ).toBeVisible();
     await expect(page.getByText("No water tests yet.")).toBeVisible();
     await expect(log).toHaveCount(0);
     await expect(trend).toHaveCount(0);
-    await switchTo(`/tanks/${id}/water-test`);
+    await openInApp(page, `/tanks/${id}/water-test`);
     await temperature.fill("80");
     await note.fill("Only Warm Tank");
-    await switchTo(`/tanks/${otherId}/water-test`);
+    await openInApp(page, `/tanks/${otherId}/water-test`);
     await expect(
       page.getByText("Untested Tank", { exact: true }),
     ).toBeVisible();
@@ -313,12 +308,7 @@ test("Trends retain same-day Readings in creation order, keep selection on refre
   await expect(
     trend.getByRole("img", { name: "3 Nov 2026: 30 ppm", exact: true }),
   ).toBeVisible();
-  const switchTo = async (tankId: string) =>
-    page.evaluate((tankId) => {
-      history.pushState({}, "", `/tanks/${tankId}`);
-      dispatchEvent(new PopStateEvent("popstate"));
-    }, tankId);
-  await switchTo(otherId);
+  await openInApp(page, `/tanks/${otherId}`);
   await expect(
     page.getByRole("heading", { name: "Other Trend Tank", exact: true }),
   ).toBeVisible();
@@ -335,7 +325,7 @@ test("Trends retain same-day Readings in creation order, keep selection on refre
   await expect(
     trend.getByRole("img", { name: "1 Nov 2026: 90 ppm", exact: true }),
   ).toBeVisible();
-  await switchTo(id);
+  await openInApp(page, `/tanks/${id}`);
   await expect(parameter).toHaveValue("ammonia");
   await expect(points).toHaveCount(2);
   await expect(points.nth(0)).toHaveAccessibleName("2 Nov 2026: 0.25 ppm");
@@ -489,14 +479,6 @@ function storedTests(page: Page, tankId: string) {
   );
 }
 
-/** Follow a link inside the running app, keeping its cached logs. */
-function openInApp(page: Page, path: string) {
-  return page.evaluate((path) => {
-    history.pushState({}, "", path);
-    dispatchEvent(new PopStateEvent("popstate"));
-  }, path);
-}
-
 test("corrects and deletes WaterTests, with current summaries and Trend", async ({
   page,
   context,
@@ -604,7 +586,9 @@ test("corrects and deletes WaterTests, with current summaries and Trend", async 
   // Canceling sends nothing and returns focus to the row.
   const dialog = page.getByRole("dialog", { name: "Delete water test?" });
   await remove.first().click();
-  await expect(dialog).toContainText("2 Nov 2026 — Nitrate 20 ppm, GH 0 °dH");
+  await expect(dialog).toContainText(
+    "2 Nov 2026 — Nitrate 20.123 ppm, GH 0 °dH",
+  );
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(dialog).not.toBeVisible();
   await expect(remove.first()).toBeFocused();
@@ -884,4 +868,178 @@ test("WaterTest edit links wait for a fresh log, retry, and explain entries remo
   await expect(page.getByText("No water tests yet.")).toBeVisible();
   await page.goto(`/tanks/${tankId}/water-test?id=${ids[0]}`);
   await expect(gone).toBeVisible();
+});
+
+test("the Trend selection survives saving and canceling an edit, and resets on Tank switches", async ({
+  page,
+}) => {
+  await signIn(page);
+  const tankId = await createTank(page, "Kept Trend Tank", 40);
+  const otherId = await createTank(page, "Empty Trend Tank", 40);
+  for (const [at, gh] of [
+    ["2026-11-01", 4],
+    ["2026-11-02", 5],
+  ])
+    await createTest(page, tankId, { at, readings: { nitrate: 20, gh } });
+  await page.goto(`/tanks/${tankId}`);
+  const parameter = page.getByRole("combobox", { name: "Parameter" });
+  const edit = page.getByRole("link", { name: /^Edit water test/ }).first();
+  const gh = page.getByLabel("GH (°dH)", { exact: true });
+  const save = page.getByRole("button", { name: "Save water test" });
+  const saved = page.getByText("Water test saved.");
+  await expect(parameter).toHaveValue("nitrate");
+  await parameter.selectOption("gh");
+
+  await edit.click();
+  await gh.fill("6");
+  await save.click();
+  await expect(saved).toBeVisible();
+  await expect(parameter).toHaveValue("gh");
+  await expect(
+    page.getByRole("img", { name: "2 Nov 2026: 6 °dH", exact: true }),
+  ).toBeVisible();
+  await edit.click();
+  await page.getByRole("link", { name: "Cancel", exact: true }).click();
+  await expect(parameter).toHaveValue("gh");
+
+  // Another Tank in between, even one with no tests, forgets the selection.
+  await openInApp(page, `/tanks/${otherId}`);
+  await expect(page.getByText("No water tests yet.")).toBeVisible();
+  await openInApp(page, `/tanks/${tankId}`);
+  await expect(parameter).toHaveValue("nitrate");
+
+  // An edit that removes the last Reading of the selected Parameter falls back.
+  await parameter.selectOption("gh");
+  await page
+    .getByRole("button", { name: /^Delete water test/ })
+    .last()
+    .click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete water test", exact: true })
+    .click();
+  await expect(page.getByText("Water test deleted.")).toBeVisible();
+  await edit.click();
+  await gh.fill("");
+  await save.click();
+  await expect(saved).toBeVisible();
+  await expect(parameter).toHaveValue("nitrate");
+});
+
+test("the delete confirmation tells apart entries that round to the same Reading", async ({
+  page,
+}) => {
+  await signIn(page);
+  const tankId = await createTank(page, "Similar tests Tank", 40);
+  for (const nitrate of [19.6, 20.4])
+    await createTest(page, tankId, { at: "2026-11-02", readings: { nitrate } });
+  await page.goto(`/tanks/${tankId}`);
+  const dialog = page.getByRole("dialog");
+  for (const [row, nitrate] of ["20.4", "19.6"].entries()) {
+    await page
+      .getByRole("button", { name: /^Delete water test/ })
+      .nth(row)
+      .click();
+    await expect(dialog).toContainText(`2 Nov 2026 — Nitrate ${nitrate} ppm`);
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+  }
+  await expect(page.getByRole("list", { name: "Water test log" })).toHaveText(
+    /Nitrate: 20 ppm.*Nitrate: 20 ppm/,
+  );
+});
+
+/** Return to the app after its queries went stale, and wait for the refetch. */
+async function refocus(page: Page, path: string) {
+  const refetched = page.waitForResponse((response) =>
+    response.url().endsWith(path),
+  );
+  await page.clock.fastForward(31_000);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+  );
+  await (await refetched).finished();
+}
+
+test("an open WaterTest form keeps its temperature unit when the preference changes", async ({
+  page,
+}) => {
+  await signIn(page);
+  const tankId = await createTank(page, "Changed unit Tank", 40);
+  const id = await createTest(page, tankId, {
+    at: "2026-11-02",
+    readings: { temperature: 25 },
+  });
+  const setUnit = (temperatureUnit: string) =>
+    page.evaluate(
+      async (temperatureUnit) =>
+        (
+          await fetch("/api/v1/me", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ temperatureUnit }),
+          })
+        ).status,
+      temperatureUnit,
+    );
+  await page.clock.install();
+  await page.goto(`/tanks/${tankId}/water-test?id=${id}`);
+  const temperature = page.getByLabel("Temperature (°C)", { exact: true });
+  await temperature.fill("26");
+  try {
+    expect(await setUnit("F")).toBe(200);
+    await refocus(page, "/api/v1/me");
+    await expect(temperature).toHaveValue("26");
+    await page.getByRole("button", { name: "Save water test" }).click();
+    // The log proves the new preference did reach the app.
+    await expect(
+      page.getByRole("list", { name: "Water test log" }),
+    ).toContainText("Temperature: 78.8 °F");
+    expect((await storedTests(page, tankId))[0].readings).toEqual({
+      temperature: 26,
+    });
+  } finally {
+    await setUnit("C");
+  }
+});
+
+test("a WaterTest edit compares with the values first shown, not a background refetch", async ({
+  page,
+}) => {
+  await signIn(page);
+  const tankId = await createTank(page, "Refetched Tank", 40);
+  const id = await createTest(page, tankId, {
+    at: "2026-11-02",
+    readings: { nitrate: 20 },
+  });
+  await page.clock.install();
+  await page.goto(`/tanks/${tankId}/water-test?id=${id}`);
+  const nitrate = page.getByLabel("Nitrate (ppm)", { exact: true });
+  const save = page.getByRole("button", { name: "Save water test" });
+  await expect(nitrate).toHaveValue("20");
+  await page.evaluate(async (path) => {
+    await fetch(path, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ at: "2026-10-01", readings: { nitrate: 25 } }),
+    });
+  }, `/api/v1/tanks/${tankId}/water-tests/${id}`);
+  await refocus(page, `/tanks/${tankId}/water-tests`);
+  // An edit undone leaves nothing to save, although the entry changed elsewhere.
+  const ph = page.getByLabel("pH (—)", { exact: true });
+  await ph.fill("7");
+  await expect(save).toBeEnabled();
+  await ph.fill("");
+  await expect(save).toBeDisabled();
+  await ph.fill("7");
+  await expect(nitrate).toHaveValue("20");
+  const patch = page.waitForRequest((r) => r.method() === "PATCH");
+  await save.click();
+  // The date was not touched here, so the change made elsewhere survives.
+  expect((await patch).postDataJSON()).toEqual({
+    readings: { nitrate: 20, ph: 7 },
+  });
+  await expect(page.getByText("Water test saved.")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Water test log" })).toHaveText(
+    /1 Oct 2026.*Nitrate: 20 ppm.*pH: 7.0/,
+  );
 });
