@@ -1,6 +1,6 @@
 # 03: See WaterTest trends on Tank detail
 
-Status: ready-for-human
+Status: done
 Blocked by: 02
 Label: new design (first chart in the PWA)
 Risky: yes — first chart dependency, with same-day points and unit conversion on the chart.

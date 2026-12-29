@@ -1,6 +1,6 @@
 # 01: Save and read WaterTests through the API
 
-Status: ready-for-human
+Status: done
 Blocked by: none
 Label: pattern (WaterChange model, validator, controller and functional tests)
 Risky: yes — new API contract, Tank ownership and cascade delete.

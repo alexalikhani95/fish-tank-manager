@@ -35,3 +35,6 @@ VERDICT pr-spec blockers=0 total=0 file=tickets/water-tests/checks/pr-spec.md
 naive-user review · gpt-6.1-sol · n/a
 VERDICT naive-user blockers=0 total=0 file=tickets/water-tests/checks/naive-user.md
 PR browser recheck passed · 11 Chromium tests on production build
+
+stop 3 approved · “arrpove and merge”
+merged PR #18 · 3e01fa5

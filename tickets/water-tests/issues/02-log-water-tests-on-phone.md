@@ -1,6 +1,6 @@
 # 02: Log WaterTests and see the latest test on the phone
 
-Status: ready-for-human
+Status: done
 Blocked by: 01
 Label: pattern (WaterChange form and list, Tank detail and Dashboard)
 Risky: yes — Tank-scoped query state and save confirmation are shared with the existing phone flow.
