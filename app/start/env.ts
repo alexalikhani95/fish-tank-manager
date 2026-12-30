@@ -32,4 +32,8 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   // MongoDB — the only database (ADR-0002)
   MONGO_URL: Env.schema.string(),
+
+  // Photo storage. Without it (never in production) photo routes answer 503. The AWS SDK
+  // reads the region and credentials from the environment itself.
+  PHOTOS_BUCKET: Env.schema.string.optionalWhen(() => process.env.NODE_ENV !== 'production'),
 })
