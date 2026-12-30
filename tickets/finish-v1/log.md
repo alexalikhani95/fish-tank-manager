@@ -35,3 +35,8 @@ self-check ponytail · sonnet · 152787
 VERDICT ponytail blockers=0 total=6 file=tickets/finish-v1/checks/ponytail.md
 06 fixes and trims · opus · 195898 · 2554902 ac0c405 95bcba1
 note · full checks green on ac0c405 (124 API, 18 frontend, 32 script, 53 Chromium); reruns on 95bcba1 (docs only) broken by the laptop sleeping, so CI on the PR is the final run
+PR 23 · CI green on 027633a (run 52775484761, full suite)
+PR review 1 · opus · 204969
+VERDICT pr-review-1 blockers=0 total=4 file=tickets/finish-v1/checks/pr-review-1.md
+naive-user · opus · 110970 · ended early: the test app hit its 2-hour limit
+VERDICT naive-user blockers=0 total=6 file=qa/naive-user/fish-tank-manager/findings/2026-12-30.md
