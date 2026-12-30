@@ -52,7 +52,7 @@ No worker, queue, cache, or email service in v1. Stack choices and reasons: `PLA
 1. The client re-encodes the picked image to JPEG at max 1600px (`lld.md` → Photo pipeline), so only JPEG bytes ever reach S3.
 2. `POST /tanks/:tankId/photo` `{ contentType, size }` → validated → `{ uploadUrl, key }` (presigned PUT, 5-minute TTL).
 3. Client PUTs the bytes straight to S3.
-4. `PUT /tanks/:tankId/photo` `{ key }` → API checks the key is this Tank's and `HEAD`s the object, swaps it in atomically, then deletes the previous object if any. Each upload has its own key, so a failed replacement never damages the current Photo.
+4. `PUT /tanks/:tankId/photo` `{ key }` → API checks that the upload arrived and makes it the Tank's Photo, replacing any previous one (rules: `lld.md` → Photo storage).
 5. Tank reads return `photoUrl` — a presigned GET lasting up to 1 hour, generated per response. The object key itself never leaves the API in a Tank.
 
 **Log a water change**
@@ -69,7 +69,7 @@ No worker, queue, cache, or email service in v1. Stack choices and reasons: `PLA
 
 **Delete a tank**
 
-One service call: delete its S3 object, then its WaterChanges and WaterTests, then the Tank, so a storage failure never costs the logs and a repeated delete finishes a partial one. Not transactional (Mongo M0 is a replica set so multi-document transactions are available, but a half-deleted tank's orphan documents are invisible — every read is scoped by `tankId` under a Tank that no longer exists — so a transaction buys nothing here).
+One service call deletes the Tank, its logs and its Photo (order and failures: `lld.md` → Cascade delete). Not transactional (Mongo M0 is a replica set so multi-document transactions are available, but a half-deleted tank's orphan documents are invisible — every read is scoped by `tankId` under a Tank that no longer exists — so a transaction buys nothing here).
 
 ## Cross-cutting
 

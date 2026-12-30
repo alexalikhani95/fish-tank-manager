@@ -27,3 +27,27 @@ Things built once that will be built again. Copy the files, change what's listed
 - **Copy:** the mutation in `web/src/screens/log-water-test.tsx` and the committed-but-unconfirmed case in `web/tests/browser/water-tests.spec.ts`.
 - **Keep:** one POST without automatic retry. For an unknown outcome, await invalidation and refetch of the affected Tank prefix (including inactive log queries) and the exact Dashboard key before offering the log check. A fresh cached log can otherwise hide a committed write and encourage a duplicate. Validation errors skip this refresh.
 - **Tests:** prime the history through app navigation, forward the POST to the real API, then lose only its response. Following the log link must show the committed entry and refreshed summaries with one POST. Aborting before the API receives the write does not cover this case.
+
+## Deleting something behind a confirmation
+
+- **Copy:** a `DeleteDialog` call: `web/src/components/tank-photo.tsx` when the screen stays, `web/src/screens/tank-form.tsx` when it goes away.
+- **Change:** `path`, `label`, the warning, what `refresh` refetches and what `onComplete` shows.
+- **Keep:** the `unconfirmed` text must say what may already be gone. Never refetch something just deleted; leave the screen first, then drop its queries, as `web/src/screens/dashboard.tsx` does.
+
+## Edit form that sends only what changed
+
+- **Copy:** `web/src/screens/tank-form.tsx` (`same`, `patch`, `unconfirmed`) and the exact-body tests in `web/tests/browser/tank-edit.spec.ts`.
+- **Change:** `values` and the fields. A list needs its own rows, as in `web/src/components/tank-rows.tsx`.
+- **Keep:** open only from a fetch since mount; send every field after an unconfirmed save; keep the exact stored number when a converted one was not touched.
+
+## Work that must outlive its screen
+
+- **Copy:** `photoUploadQuery` and `savePhoto` in `web/src/photo.ts`, and the leave-and-return and sign-out tests in `web/tests/browser/photo.spec.ts`.
+- **Change:** the state's shape and the steps. Keep the key under `['tanks', tankId]`, so deletion and sign-out clear it.
+- **Keep:** `skipToken` and `gcTime: Infinity`, and the check that the entry is still there before each step.
+
+## Testing against S3
+
+- **Copy:** `app/tests/helpers/s3_stand_in.ts`, used by `app/tests/functional/photos.spec.ts` in-process and by `web/playwright.config.ts` as a `webServer`.
+- **Change:** the CORS rule, to match `infra/prod/main.tf`.
+- **Keep:** `s3StandInEnv` on every API process under test, or it inherits the developer's AWS account. `intercept` works in-process only; in the browser use `page.route`.
