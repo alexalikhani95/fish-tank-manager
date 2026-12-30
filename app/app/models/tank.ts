@@ -3,8 +3,6 @@ import { Schema, model } from 'mongoose'
 /**
  * A Tank belongs to exactly one User and is the aggregate root for its
  * WaterChanges and WaterTests — see CONTEXT.md.
- *
- * The Photo follows in its own ticket (PLAN.md Phase 1).
  */
 const tankSchema = new Schema(
   {
@@ -26,8 +24,17 @@ const tankSchema = new Schema(
       ),
     ],
     plants: [new Schema({ name: { type: String, required: true, trim: true } }, { _id: false })],
+    // S3 object key of the Photo, set only by the photo routes.
+    photoKey: String,
   },
   { timestamps: true }
 )
+
+// The one place that keeps photoKey inside the API: every reply goes through toJSON.
+tankSchema.set('toJSON', {
+  transform: (_tank, json: { photoKey?: unknown }) => {
+    delete json.photoKey
+  },
+})
 
 export const Tank = model('Tank', tankSchema)

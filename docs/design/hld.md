@@ -52,8 +52,8 @@ No worker, queue, cache, or email service in v1. Stack choices and reasons: `PLA
 1. The client re-encodes the picked image to JPEG at max 1600px (`lld.md` → Photo pipeline), so only JPEG bytes ever reach S3.
 2. `POST /tanks/:tankId/photo` `{ contentType, size }` → validated → `{ uploadUrl, key }` (presigned PUT, 5-minute TTL).
 3. Client PUTs the bytes straight to S3.
-4. `PUT /tanks/:tankId/photo` `{ key }` → API `HEAD`s the object to confirm it exists, stores `photoKey`, deletes the previous object if any.
-5. Tank reads return `photoUrl` — a presigned GET, 1-hour TTL, generated per response.
+4. `PUT /tanks/:tankId/photo` `{ key }` → API checks the key is this Tank's and `HEAD`s the object, swaps it in atomically, then deletes the previous object if any. Each upload has its own key, so a failed replacement never damages the current Photo.
+5. Tank reads return `photoUrl` — a presigned GET lasting up to 1 hour, generated per response. The object key itself never leaves the API in a Tank.
 
 **Log a water change**
 
