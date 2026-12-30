@@ -33,3 +33,5 @@ built 06 6294027
 VERDICT review-06 blockers=0 total=6 file=tickets/finish-v1/checks/review-06.md
 self-check ponytail · sonnet · 152787
 VERDICT ponytail blockers=0 total=6 file=tickets/finish-v1/checks/ponytail.md
+06 fixes and trims · opus · 195898 · 2554902 ac0c405 95bcba1
+note · full checks green on ac0c405 (124 API, 18 frontend, 32 script, 53 Chromium); reruns on 95bcba1 (docs only) broken by the laptop sleeping, so CI on the PR is the final run
