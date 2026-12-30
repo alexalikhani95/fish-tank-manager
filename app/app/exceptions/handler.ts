@@ -1,5 +1,6 @@
 import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
+import type { HttpError } from '@adonisjs/core/types/http'
 import { ZodError } from 'zod'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
@@ -8,6 +9,17 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * with pretty printed stack traces.
    */
   protected debug = !app.inProduction
+
+  /**
+   * An unexpected error's message can name keys or AWS resources, so outside
+   * debug mode a 500 says nothing about it. `report` still logs the original.
+   */
+  async renderErrorAsJSON(error: HttpError, ctx: HttpContext) {
+    if (error.status === 500 && !this.isDebuggingEnabled(ctx)) {
+      return ctx.response.internalServerError({ message: 'Internal server error' })
+    }
+    return super.renderErrorAsJSON(error, ctx)
+  }
 
   /**
    * The method is used for handling errors and returning

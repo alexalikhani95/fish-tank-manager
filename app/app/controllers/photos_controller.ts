@@ -1,18 +1,9 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { Tank } from '#models/tank'
-import { createUpload, deletePhoto, headPhoto, photos, photoUrlFor } from '#services/photo_service'
+import { createUpload, deleteUnused, headPhoto, photos, photoUrlFor } from '#services/photo_service'
 import { confirmPhotoSchema, createPhotoSchema } from '#validators/photo_validator'
 
 const notConfigured = { message: 'Photo storage is not configured' }
-
-/** For an object no Tank points at any more: failing to delete it must not fail the request. */
-async function deleteUnused(key: string, logger: HttpContext['logger']) {
-  try {
-    await deletePhoto(key)
-  } catch (err) {
-    logger.error({ err, key }, 'Unused Photo object was not deleted')
-  }
-}
 
 /**
  * A Tank's one Photo. The bytes go straight between the browser and S3 by
@@ -30,6 +21,8 @@ export default class PhotosController {
   async update({ request, response, logger, tank, userId }: HttpContext) {
     if (!photos.bucket) return response.serviceUnavailable(notConfigured)
     const { key } = confirmPhotoSchema(tank.id).parse(request.body())
+    // A repeated confirm: swapping again could bring back a Photo replaced meanwhile.
+    if (tank.photoKey === key) return { photoUrl: await photoUrlFor(key) }
 
     const status = await headPhoto(key)
     // Usually just missing, but a broken bucket permission looks the same.

@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { Tank } from '#models/tank'
 import { WaterChange } from '#models/water_change'
 import { WaterTest } from '#models/water_test'
-import { deletePhoto, photos, photoUrlFor } from '#services/photo_service'
+import { deletePhoto, deleteUnused, photos, photoUrlFor } from '#services/photo_service'
 import { createTankSchema, updateTankSchema } from '#validators/tank_validator'
 
 /**
@@ -78,7 +78,11 @@ export default class TanksController {
     }
     await WaterChange.deleteMany({ tankId: tank._id, userId })
     await WaterTest.deleteMany({ tankId: tank._id, userId })
-    await Tank.deleteOne({ _id: tank._id, userId })
+    const deleted = await Tank.findOneAndDelete({ _id: tank._id, userId })
+    // A Photo confirmed since the Tank was read above.
+    if (deleted?.photoKey && deleted.photoKey !== tank.photoKey) {
+      await deleteUnused(deleted.photoKey, logger)
+    }
     return response.noContent()
   }
 }

@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
 import { Types } from 'mongoose'
+import { Logger } from '@adonisjs/core/logger'
 import { Tank } from '#models/tank'
 import { User } from '#models/user'
 import { WaterChange } from '#models/water_change'
@@ -213,7 +214,7 @@ test.group('Photos', (group) => {
     s3.requests = []
     const again = await confirm(client, replacement)
     again.assertStatus(200)
-    assert.deepEqual(s3.requests, [`HEAD ${replacement}`])
+    assert.deepEqual(s3.requests, [])
     const image = await fetch(again.body().photoUrl)
     assert.equal(await image.text(), 'second')
   })
@@ -326,6 +327,54 @@ test.group('Photos', (group) => {
     finished.assertStatus(204)
     assert.isNull(await Tank.findById(tankId))
     assert.equal(await WaterChange.countDocuments({ tankId }), 0)
+  })
+
+  test('a Photo confirmed while its Tank is being deleted is deleted too', async ({
+    client,
+    assert,
+  }) => {
+    await addPhoto(client)
+    const late = missingKey(tankId)
+    s3.intercept = async (method) => {
+      if (method !== 'DELETE') return
+      s3.intercept = undefined
+      s3.objects.set(late, jpeg)
+      await Tank.updateOne({ _id: tankId }, { photoKey: late })
+    }
+    const deleted = await client.delete(`/api/v1/tanks/${tankId}`).header('cookie', cookie)
+    deleted.assertStatus(204)
+    assert.equal(s3.objects.size, 0)
+    assert.isNull(await Tank.findById(tankId))
+  })
+
+  test('logs a 403 from S3 and objects left behind', async ({ client, assert }) => {
+    const logged: unknown[][] = []
+    const { warn, error } = Logger.prototype
+    for (const level of ['warn', 'error'] as const) {
+      Logger.prototype[level] = (fields: unknown, message?: unknown) => {
+        logged.push([level, (fields as { key?: string }).key, message])
+      }
+    }
+    try {
+      const missing = missingKey(tankId)
+      await confirm(client, missing)
+
+      const first = await addPhoto(client)
+      const replacement = await upload(client)
+      s3.intercept = (method) => (method === 'DELETE' ? 500 : undefined)
+      await confirm(client, replacement)
+
+      photos.bucket = undefined
+      await client.delete(`/api/v1/tanks/${tankId}`).header('cookie', cookie)
+
+      assert.deepEqual(logged, [
+        ['warn', missing, 'S3 answered 403 for an uploaded Photo'],
+        ['error', first, 'Unused Photo object was not deleted'],
+        ['warn', replacement, 'No photo bucket: Photo object left behind'],
+      ])
+    } finally {
+      Object.assign(Logger.prototype, { warn, error })
+    }
   })
 
   test('with no bucket, photo routes are a 503 and Tanks still read and delete', async ({

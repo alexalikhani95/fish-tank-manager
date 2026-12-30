@@ -8,6 +8,7 @@ import {
   S3ServiceException,
 } from '@aws-sdk/client-s3'
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner'
+import type { HttpContext } from '@adonisjs/core/http'
 import env from '#start/env'
 
 /** The bucket, or undefined when photos are off. An object so tests can switch it off. */
@@ -58,4 +59,13 @@ export async function headPhoto(key: string): Promise<number> {
 /** Succeeds when the object is already gone. */
 export async function deletePhoto(key: string) {
   await s3.send(new DeleteObjectCommand(object(key)))
+}
+
+/** For an object no Tank points at any more: failing to delete it must not fail the request. */
+export async function deleteUnused(key: string, logger: HttpContext['logger']) {
+  try {
+    await deletePhoto(key)
+  } catch (err) {
+    logger.error({ err, key }, 'Unused Photo object was not deleted')
+  }
 }
