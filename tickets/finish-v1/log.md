@@ -23,3 +23,6 @@ VERDICT review-03 blockers=0 total=2 file=tickets/finish-v1/checks/review-03.md
 built 04 23b3b58
 05 build · opus · 182914
 built 05 bfb4727 (infra) 8a38b58 (API)
+05 review · opus · 109962
+VERDICT review-05 blockers=0 total=5 file=tickets/finish-v1/checks/review-05.md
+03 review fix · sonnet · 71049 · daae53c
