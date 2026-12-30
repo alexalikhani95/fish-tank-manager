@@ -94,3 +94,7 @@ Merging this branch and deploying it, including the Terraform apply that creates
 - **Unit capture (03).** Add Tank holds the unit it opened with in `useState(user.volumeUnit)`. The shared create/edit form must keep that and never convert with the live `user.volumeUnit`.
 - **Prefill (03).** `formatVolume` and `formatAmount` round for display. Neither may be used to prefill a form.
 - **Shared User in browser tests (all).** Every browser spec signs in as one User. A spec that changes units must reset them to L and °C in `afterEach`.
+- **Change detection (04).** The Tank form decides what changed with `!==` per value. Arrays always differ, so `fish` and `plants` need their own comparison, or Save is always enabled. Focus on the first invalid field follows the key order of `invalid`, whose keys are element ids.
+- **`photoKey` leaks (05).** List, detail, create and update all return the whole Tank. Strip `photoKey` in one place. Delete the Photo object at the comment at the top of `destroy` in `tanks_controller.ts`.
+- **Create reply (06).** The create reply goes straight into the cache without `photoUrl` or last-log dates; treat them as possibly missing.
+- **Browser tests (all).** `api()` lives in `helpers.ts`. After navigating, avoid a bare `getByRole("status")`: loading text has that role too.
