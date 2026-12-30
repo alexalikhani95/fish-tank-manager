@@ -21,3 +21,5 @@ note · Docker's disk filled with volumes left by the backup tests; removed 88 o
 VERDICT review-03 blockers=0 total=2 file=tickets/finish-v1/checks/review-03.md
 04 build · opus · 134879
 built 04 23b3b58
+05 build · opus · 182914
+built 05 bfb4727 (infra) 8a38b58 (API)
