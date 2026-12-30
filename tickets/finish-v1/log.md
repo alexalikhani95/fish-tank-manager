@@ -26,3 +26,4 @@ built 05 bfb4727 (infra) 8a38b58 (API)
 05 review · opus · 109962
 VERDICT review-05 blockers=0 total=5 file=tickets/finish-v1/checks/review-05.md
 03 review fix · sonnet · 71049 · daae53c
+05 fixes · sonnet · 88594 · fca76bf
