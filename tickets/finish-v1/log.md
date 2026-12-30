@@ -29,3 +29,7 @@ VERDICT review-05 blockers=0 total=5 file=tickets/finish-v1/checks/review-05.md
 05 fixes · sonnet · 88594 · fca76bf
 06 build · opus · 161279
 built 06 6294027
+06 review · opus · 111879
+VERDICT review-06 blockers=0 total=6 file=tickets/finish-v1/checks/review-06.md
+self-check ponytail · sonnet · 152787
+VERDICT ponytail blockers=0 total=6 file=tickets/finish-v1/checks/ponytail.md
