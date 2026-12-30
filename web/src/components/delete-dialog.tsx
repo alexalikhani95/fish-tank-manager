@@ -1,11 +1,8 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { session, useOnline } from "../client";
-import { ApiError } from "../session";
+import { isGone } from "../session";
 import { Button } from "./ui/button";
-
-const alreadyGone = (error: unknown) =>
-  error instanceof ApiError && error.status === 404;
 
 /**
  * Confirms, then sends one DELETE. Native modal supplies focus trapping, Escape
@@ -43,12 +40,12 @@ export function DeleteDialog({
   const mutation = useMutation({
     mutationFn: () => session.request(path, { method: "DELETE" }),
     onSettled: async (_result, error) => {
-      const removed = !error || alreadyGone(error);
+      const removed = !error || isGone(error);
       await refresh(removed);
       if (removed) onComplete(!!error);
     },
   });
-  const failed = mutation.isError && !alreadyGone(mutation.error);
+  const failed = mutation.isError && !isGone(mutation.error);
   // Once removed, stay disabled until onComplete has taken this dialog away.
   const busy = !mutation.isIdle && !failed;
   useEffect(() => {
@@ -109,7 +106,7 @@ export function DeleteDialog({
             sending.current = true;
             mutation.mutate(undefined, {
               onError: (error) => {
-                sending.current = alreadyGone(error);
+                sending.current = isGone(error);
               },
             });
           }}

@@ -10,7 +10,7 @@ import {
   useOnline,
   type WaterChange,
 } from "../client";
-import { ApiError } from "../session";
+import { ApiError, isGone } from "../session";
 import { localToday } from "../day";
 import { Button } from "../components/ui/button";
 import { Field } from "../components/field";
@@ -40,7 +40,7 @@ function LogWaterChange({
 }) {
   const tank = useQuery(tankQuery(tankId));
   // An open form survives a failed refetch, unless the Tank has since been deleted.
-  const gone = tank.error instanceof ApiError && tank.error.status === 404;
+  const gone = isGone(tank.error);
   if (tank.data && !gone)
     return entryId !== null ? (
       <EditLogEntry
@@ -122,7 +122,7 @@ function WaterChangeForm({
     if (mutation.isError) feedback.current?.focus();
   }, [mutation.isError]);
   const error = mutation.error;
-  const gone = !!original && error instanceof ApiError && error.status === 404;
+  const gone = !!original && isGone(error);
   const serverErrors =
     error instanceof ApiError && error.status === 400 ? error.errors : [];
   const atInvalid = !/^\d{4}-\d{2}-\d{2}$/.test(at);

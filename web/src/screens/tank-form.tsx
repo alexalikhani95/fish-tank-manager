@@ -10,7 +10,7 @@ import {
   useOnline,
   type Tank,
 } from "../client";
-import { ApiError, type User } from "../session";
+import { ApiError, isGone, type User } from "../session";
 import { newRow, rowId, type TankRow } from "../tank-rows";
 import { toLitres, volumeLabels, volumeText } from "../volume";
 import { Button } from "../components/ui/button";
@@ -141,7 +141,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
     if (mutation.isError) feedback.current?.focus();
   }, [mutation.isError]);
   const error = mutation.error;
-  const gone = !!original && error instanceof ApiError && error.status === 404;
+  const gone = !!original && isGone(error);
   const serverErrors =
     error instanceof ApiError && error.status === 400 ? error.errors : [];
   // A finite amount can still overflow in litres, e.g. 1e308 UK gal.

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTank, openInApp, signIn } from "./helpers";
+import { createTank, openInApp, signIn, fits } from "./helpers";
 
 test("WaterChange form: field errors, offline-disabled save, unconfirmed save, same-day order and separate logs", async ({
   page,
@@ -153,11 +153,7 @@ test("WaterChange form: field errors, offline-disabled save, unconfirmed save, s
   await expect(page).toHaveURL(new RegExp(`${shrimpPath}/water-change$`));
   await expect(page.getByText("Shrimp Tank", { exact: true })).toBeVisible();
   await expect(percent).toHaveValue("");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
+  expect(await fits(page)).toBe(true);
   expect(posts).toBe(4);
 });
 

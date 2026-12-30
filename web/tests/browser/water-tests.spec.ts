@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTank, openInApp, signIn, refocus } from "./helpers";
+import { createTank, openInApp, signIn, refocus, fits } from "./helpers";
 
 test("WaterTests save partial Readings, preserve zero and show history and both summaries", async ({
   page,
@@ -330,11 +330,7 @@ test("Trends retain same-day Readings in creation order, keep selection on refre
   await expect(points).toHaveCount(2);
   await expect(points.nth(0)).toHaveAccessibleName("2 Nov 2026: 0.25 ppm");
   await expect(points.nth(1)).toHaveAccessibleName("3 Nov 2026: 0.50 ppm");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
+  expect(await fits(page)).toBe(true);
 });
 
 test("WaterTest history loads and retries independently of Tank and WaterChanges", async ({

@@ -74,6 +74,10 @@ export function api(page: Page, path: string, method = "GET", body?: object) {
   );
 }
 
+/** Nothing on the page overflows the screen sideways. */
+export const fits = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
 /** Return to the app after its queries went stale, and wait for the refetch. */
 export async function refocus(page: Page, path: string) {
   const refetched = page.waitForResponse((response) =>

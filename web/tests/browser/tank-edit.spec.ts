@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { api, createTank, openInApp, refocus, signIn } from "./helpers";
+import { api, createTank, openInApp, refocus, signIn, fits } from "./helpers";
 
 // The User is shared with the other specs.
 test.afterEach(async ({ page, context }) => {
@@ -88,11 +88,7 @@ test("editing sends only what changed, checks each field and shows brand and mod
   ]);
   await expect(summary).toContainText("BrandFluval");
   await expect(summary).toContainText(`Model${"m".repeat(80)}`);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
+  expect(await fits(page)).toBe(true);
 
   await page.getByRole("link", { name: "Edit Tank" }).click();
   await expect(brand).toHaveValue("Fluval");
@@ -240,11 +236,7 @@ test("deleting a Tank asks first, sends one request and leaves other Tanks alone
     "This permanently deletes the Tank with all its water changes, water tests and Photo. It cannot be undone.",
   );
   await expect(cancel).toBeFocused();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
+  expect(await fits(page)).toBe(true);
   await cancel.click();
   await expect(dialog).not.toBeVisible();
   await expect(open).toBeFocused();
@@ -354,9 +346,6 @@ const rows = (page: Page) => ({
   remove: (name: string) =>
     page.getByRole("button", { name: `Remove ${name}`, exact: true }),
 });
-
-const fits = (page: Page) =>
-  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 test("Fish and Plants are added, edited and removed by keyboard", async ({
   page,

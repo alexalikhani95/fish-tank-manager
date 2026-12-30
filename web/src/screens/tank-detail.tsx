@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useOutletContext, useParams } from "react-router";
 import { tankQuery } from "../client";
-import { ApiError, type User } from "../session";
+import { isGone, type User } from "../session";
 import { formatDayAgo } from "../day";
 import { WaterTestLog } from "./water-test-log";
 import { formatVolume } from "../volume";
@@ -23,11 +23,10 @@ function TankDetail({ tankId }: { tankId: string }) {
     waterTestSaved?: boolean;
     tankSaved?: boolean;
   } | null;
-  const saved = state?.saved;
   const tank = useQuery(tankQuery(tankId));
   // Loaded data stays visible if a later refetch fails (e.g. offline), unless the
   // Tank has since been deleted.
-  const gone = tank.error instanceof ApiError && tank.error.status === 404;
+  const gone = isGone(tank.error);
   if (!tank.data || gone) {
     if (tank.isPending) return <p role="status">Loading Tank…</p>;
     return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
@@ -36,20 +35,21 @@ function TankDetail({ tankId }: { tankId: string }) {
   return (
     <section>
       <Title>{tank.data.name}</Title>
-      {saved && (
-        <p role="status" className="mb-6 rounded-md bg-muted p-4">
-          Water change saved.
-        </p>
-      )}
-      {state?.waterTestSaved && (
-        <p role="status" className="mb-6 rounded-md bg-muted p-4">
-          Water test saved.
-        </p>
-      )}
-      {state?.tankSaved && (
-        <p role="status" className="mb-6 rounded-md bg-muted p-4">
-          Tank saved.
-        </p>
+      {[
+        state?.saved && "Water change saved.",
+        state?.waterTestSaved && "Water test saved.",
+        state?.tankSaved && "Tank saved.",
+      ].map(
+        (message) =>
+          message && (
+            <p
+              key={message}
+              role="status"
+              className="mb-6 rounded-md bg-muted p-4"
+            >
+              {message}
+            </p>
+          ),
       )}
       <TankPhoto
         tank={tank.data}
@@ -63,17 +63,17 @@ function TankDetail({ tankId }: { tankId: string }) {
             {formatVolume(tank.data.volumeLitres, user.volumeUnit)}
           </dd>
         </div>
-        {tank.data.brand && (
-          <div>
-            <dt className="text-sm text-muted-foreground">Brand</dt>
-            <dd className="m-0 text-lg break-words">{tank.data.brand}</dd>
-          </div>
-        )}
-        {tank.data.model && (
-          <div>
-            <dt className="text-sm text-muted-foreground">Model</dt>
-            <dd className="m-0 text-lg break-words">{tank.data.model}</dd>
-          </div>
+        {[
+          ["Brand", tank.data.brand],
+          ["Model", tank.data.model],
+        ].map(
+          ([label, value]) =>
+            value && (
+              <div key={label}>
+                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dd className="m-0 text-lg break-words">{value}</dd>
+              </div>
+            ),
         )}
         {tank.data.fish.length > 0 && (
           <div>

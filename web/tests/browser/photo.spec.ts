@@ -1,5 +1,13 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
-import { api, createTank, email, openInApp, password, signIn } from "./helpers";
+import {
+  api,
+  createTank,
+  email,
+  openInApp,
+  password,
+  signIn,
+  fits,
+} from "./helpers";
 
 const s3 = "http://127.0.0.1:4180/**";
 
@@ -112,13 +120,6 @@ const loaded = (page: Page) =>
     )
     .toBe(true);
 
-const fitsPhone = async (page: Page) =>
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
-
 const unreadable = {
   name: "picture.heic",
   mimeType: "image/heic",
@@ -188,7 +189,7 @@ test("a Photo is re-encoded upright, shown, replaced and deleted", async ({
     start: "100",
     end: "001",
   });
-  await fitsPhone(page);
+  expect(await fits(page)).toBe(true);
   await page.reload();
   await loaded(page);
 
@@ -197,7 +198,7 @@ test("a Photo is re-encoded upright, shown, replaced and deleted", async ({
   await expect(
     card.getByRole("img", { name: "Photo of Photo Tank" }),
   ).toBeVisible();
-  await fitsPhone(page);
+  expect(await fits(page)).toBe(true);
   await card.click();
 
   // The old Photo stays until the new one is confirmed.
@@ -559,7 +560,7 @@ test("a Photo that fails to load is left out, after one refetch", async ({
   expect(images).toBe(2);
   await expect(image).toHaveCount(0);
   await expect(replace).toBeEnabled();
-  await fitsPhone(page);
+  expect(await fits(page)).toBe(true);
 
   reads = 0;
   await page.goto("/");

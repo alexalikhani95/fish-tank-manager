@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { api, createTank, signIn } from "./helpers";
+import { api, createTank, signIn, fits } from "./helpers";
 
 /** A calendar day relative to the browser's own today. */
 function day(page: Page, offset: number) {
@@ -87,11 +87,7 @@ test("saved units reach every screen without a reload, and stored values stay", 
   expect(
     (await api(page, `tanks/${id}/water-tests`))[0].readings.temperature,
   ).toBe(25);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
+  expect(await fits(page)).toBe(true);
 });
 
 test("Settings keeps the choice when offline, pending, failed or unconfirmed", async ({
