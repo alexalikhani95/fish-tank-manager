@@ -47,7 +47,9 @@ function LogWaterTest({
   entryId: string | null;
 }) {
   const tank = useQuery(tankQuery(tankId));
-  if (tank.data)
+  // An open form survives a failed refetch, unless the Tank has since been deleted.
+  const gone = tank.error instanceof ApiError && tank.error.status === 404;
+  if (tank.data && !gone)
     return entryId !== null ? (
       <EditLogEntry
         tankId={tankId}

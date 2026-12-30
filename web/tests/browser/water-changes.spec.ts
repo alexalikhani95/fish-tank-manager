@@ -516,9 +516,11 @@ test("logging against a Tank removed elsewhere does not blame a WaterChange", as
     await fetch(`/api/v1/tanks/${tankId}`, { method: "DELETE" });
   }, tankId);
   await page.getByRole("button", { name: "Save water change" }).click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Your water change was not confirmed as saved",
-  );
+  // The open form gives way: nothing typed into it can be saved any more.
+  await expect(
+    page.getByRole("heading", { name: "Tank not found" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Percentage replaced (%)")).toHaveCount(0);
 });
 
 /** Create a WaterChange through the real API and return its id. */

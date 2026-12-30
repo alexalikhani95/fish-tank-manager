@@ -333,10 +333,16 @@ test("an unconfirmed Tank delete says so, and a second one finishes", async ({
   await expect(page.getByRole("link", { name: /^Checked Tank/ })).toHaveCount(
     0,
   );
-  await openInApp(page, `/tanks/${id}`);
-  await expect(
-    page.getByRole("heading", { name: "Tank not found" }),
-  ).toBeVisible();
+  for (const path of ["", "/water-change", "/water-test"]) {
+    await openInApp(page, `/tanks/${id}${path}`);
+    await expect(
+      page.getByRole("heading", { name: "Tank not found" }),
+    ).toBeVisible();
+    await openInApp(page, "/");
+    await expect(
+      page.getByRole("heading", { name: "Your Tanks" }),
+    ).toBeVisible();
+  }
 });
 
 const rows = (page: Page) => ({
