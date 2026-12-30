@@ -672,4 +672,83 @@ test("a picture that failed offline is tried again on reconnecting", async ({
   await context.setOffline(false);
   await expect(card.getByRole("img")).toBeVisible();
   expect(reads).toBe(3);
+
+  // Failing online uses up the one refetch; reconnecting allows another.
+  works = false;
+  await page.reload();
+  await expect.poll(() => reads).toBe(5);
+  await page.waitForTimeout(500); // for the refetched copy to fail too
+  await expect(card.getByRole("img")).toHaveCount(0);
+  await context.setOffline(true);
+  await expect(page.getByText(/You’re offline/)).toBeVisible();
+  works = true;
+  await context.setOffline(false);
+  await expect(card.getByRole("img")).toBeVisible();
+  expect(reads).toBe(6);
+});
+
+test("a failed refetch for a picture keeps the loaded list", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Weak Signal Tank", 100);
+  const red = await picture(page, "image/png", [40, 20], ["red", "red"]);
+  await page.goto(`/tanks/${id}`);
+  const { input, saved } = controls(page);
+  await input.setInputFiles(red);
+  await expect(saved).toBeVisible();
+
+  let reads = 0;
+  await page.route("**/api/v1/tanks", (route) =>
+    ++reads === 1 ? route.fallback() : route.fulfill({ status: 500 }),
+  );
+  await page.route(s3, (route) => route.abort("failed"));
+  await page.goto("/");
+  const card = page.getByRole("link", { name: /Weak Signal Tank 100 L/ });
+  await expect.poll(() => reads).toBe(2);
+  await page.waitForTimeout(500); // for the failure to reach the screen
+  await expect(card).toBeVisible();
+  await expect(page.getByText("We couldn’t load your Tanks")).toHaveCount(0);
+});
+
+test("a Photo deletion that finishes late leaves a newer upload alone", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Late Delete Tank", 100);
+  const red = await picture(page, "image/png", [40, 20], ["red", "red"]);
+  const blue = await picture(page, "image/png", [60, 20], ["blue", "blue"]);
+  await page.goto(`/tanks/${id}`);
+  const { add, remove, input, saved } = controls(page);
+  await input.setInputFiles(red);
+  await expect(saved).toBeVisible();
+
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  const card = page.getByRole("link", { name: /Late Delete Tank 100 L/ });
+  await card.click();
+  const releaseDelete = await hold(page, "**/photo", "DELETE", (route) =>
+    route.continue(),
+  );
+  const releaseUpload = await hold(page, "**/photo", "POST", (route) =>
+    route.continue(),
+  );
+  await remove.click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete Photo" })
+    .click();
+  // Back leaves even a modal dialog behind.
+  await page.goBack();
+  await card.click();
+  await input.setInputFiles(blue);
+  const uploading = page.getByText("Uploading your Photo…");
+  await expect(uploading).toBeVisible();
+
+  releaseDelete();
+  await expect(add).toBeVisible();
+  await page.waitForTimeout(500); // for the deletion to finish with the screen
+  await expect(uploading).toBeVisible();
+  releaseUpload();
+  await expect(saved).toBeVisible();
+  expect((await stored(page, id)).width).toBe(60);
 });

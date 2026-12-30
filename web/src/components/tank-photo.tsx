@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { refreshTankLogs, session, useOnline, type Tank } from "../client";
-import { dismissPhotoOutcome, photoUploadQuery, savePhoto } from "../photo";
+import {
+  dismissPhotoOutcome,
+  photoUploadQuery,
+  savePhoto,
+  type PhotoUpload,
+} from "../photo";
 import { DeleteDialog } from "./delete-dialog";
 import { DeletedMessage } from "./delete-log-entry";
 import { Button } from "./ui/button";
@@ -192,9 +197,10 @@ export function TankPhoto({
             setDeleting(false);
             setDeleted(true);
             // An earlier upload's message or retry no longer applies.
-            session.client.setQueryData(
+            // A deletion that ends late must leave a newer upload pending.
+            session.client.setQueryData<PhotoUpload>(
               photoUploadQuery(tank._id).queryKey,
-              {},
+              (upload) => (upload?.step ? upload : {}),
             );
           }}
         >

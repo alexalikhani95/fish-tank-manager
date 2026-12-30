@@ -41,7 +41,7 @@ export function Dashboard() {
       </p>
       {tanks.isPending ? (
         <p role="status">Loading your Tanks…</p>
-      ) : tanks.isError ? (
+      ) : tanks.isError && !tanks.data ? (
         <Unavailable what="your Tanks" retry={() => void tanks.refetch()} />
       ) : shown.length === 0 ? (
         <div className="rounded-md bg-muted p-4">
