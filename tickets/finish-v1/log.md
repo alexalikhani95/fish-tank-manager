@@ -16,3 +16,6 @@ VERDICT review-02 blockers=0 total=3 file=tickets/finish-v1/checks/review-02.md
 03 build · opus · 188085
 built 03 3662f35
 note · Docker's disk filled with volumes left by the backup tests; removed 88 of this session's (contents checked: backup_fixture only), older ones left alone
+02 fixes · sonnet · 61133
+03 review · opus · 123124
+VERDICT review-03 blockers=0 total=2 file=tickets/finish-v1/checks/review-03.md
