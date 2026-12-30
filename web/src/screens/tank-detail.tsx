@@ -69,6 +69,26 @@ function TankDetail({ tankId }: { tankId: string }) {
             <dd className="m-0 text-lg break-words">{tank.data.model}</dd>
           </div>
         )}
+        {tank.data.fish.length > 0 && (
+          <div>
+            <dt className="text-sm text-muted-foreground">Fish</dt>
+            {tank.data.fish.map(({ name, count }, index) => (
+              <dd key={index} className="m-0 text-lg break-words">
+                {name} × {count}
+              </dd>
+            ))}
+          </div>
+        )}
+        {tank.data.plants.length > 0 && (
+          <div>
+            <dt className="text-sm text-muted-foreground">Plants</dt>
+            {tank.data.plants.map(({ name }, index) => (
+              <dd key={index} className="m-0 text-lg break-words">
+                {name}
+              </dd>
+            ))}
+          </div>
+        )}
         <div>
           <dt className="text-sm text-muted-foreground">Last water change</dt>
           <dd className="m-0 text-lg">

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { api, createTank, openInApp, signIn } from "./helpers";
+import { api, createTank, openInApp, refocus, signIn } from "./helpers";
 
 // The User is shared with the other specs.
 test.afterEach(async ({ page, context }) => {
@@ -153,6 +153,8 @@ test("an untouched Volume keeps its exact litres in every unit, even when every 
       volumeLitres: litres,
       brand: "",
       model: "",
+      fish: [],
+      plants: [],
     });
     await expect(page.getByText("Tank saved.")).toBeVisible();
     expect((await api(page, `tanks/${id}`)).volumeLitres).toBe(litres);
@@ -335,4 +337,258 @@ test("an unconfirmed Tank delete says so, and a second one finishes", async ({
   await expect(
     page.getByRole("heading", { name: "Tank not found" }),
   ).toBeVisible();
+});
+
+const rows = (page: Page) => ({
+  addFish: page.getByRole("button", { name: "Add Fish" }),
+  addPlant: page.getByRole("button", { name: "Add Plant" }),
+  fishName: (n: number) => page.getByLabel(`Fish ${n} name`, { exact: true }),
+  fishCount: (n: number) => page.getByLabel(`Fish ${n} count`, { exact: true }),
+  plantName: (n: number) => page.getByLabel(`Plant ${n} name`, { exact: true }),
+  remove: (name: string) =>
+    page.getByRole("button", { name: `Remove ${name}`, exact: true }),
+});
+
+const fits = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+test("Fish and Plants are added, edited and removed by keyboard", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.getByRole("link", { name: "Add Tank" }).click();
+  const { name, volume, save } = form(page);
+  const { addFish, addPlant, fishName, fishCount, plantName, remove } =
+    rows(page);
+  await name.fill("Stocked Tank");
+  await volume.fill("40");
+  const type = (text: string) => page.keyboard.type(text);
+  const press = (key: string) => page.keyboard.press(key);
+  await addFish.focus();
+  await press("Enter");
+  await expect(fishName(1)).toBeFocused();
+  await type("Neon tetra");
+  await press("Tab");
+  await expect(fishCount(1)).toBeFocused();
+  await type("6");
+  await press("Tab");
+  await expect(remove("Fish 1: Neon tetra")).toBeFocused();
+  await press("Tab");
+  await expect(addFish).toBeFocused();
+  await press("Space");
+  await expect(fishName(2)).toBeFocused();
+  await type(` ${"f".repeat(80)} `);
+  await press("Tab");
+  await type("9999");
+  await addPlant.focus();
+  await press("Enter");
+  await expect(plantName(1)).toBeFocused();
+  await type("Anubias");
+  // A blank row is ignored.
+  await addPlant.click();
+  expect(await fits(page)).toBe(true);
+  const writes = writesOf(page);
+  await page.getByRole("button", { name: "Create Tank" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Stocked Tank" }),
+  ).toBeVisible();
+  expect(writes[0].body).toMatchObject({
+    fish: [
+      { name: "Neon tetra", count: 6 },
+      { name: "f".repeat(80), count: 9999 },
+    ],
+    plants: [{ name: "Anubias" }],
+  });
+  const summary = page.locator("dl").first();
+  await expect(summary).toContainText(
+    `FishNeon tetra × 6${"f".repeat(80)} × 9999PlantsAnubias`,
+  );
+  expect(await fits(page)).toBe(true);
+
+  await page.getByRole("link", { name: "Edit Tank" }).click();
+  await expect(fishName(1)).toHaveValue("Neon tetra");
+  await expect(fishCount(2)).toHaveValue("9999");
+  await expect(plantName(1)).toHaveValue("Anubias");
+  // Same content is no change, whatever was typed on the way or left blank.
+  await expect(save).toBeDisabled();
+  await fishCount(1).fill("7");
+  await expect(save).toBeEnabled();
+  await fishCount(1).fill(" 06 ");
+  await fishName(1).fill(" Neon tetra ");
+  await addFish.click();
+  await expect(save).toBeDisabled();
+  await remove("Fish 3").click();
+  await expect(remove(`Fish 2: ${"f".repeat(80)}`)).toBeFocused();
+
+  // Only the changed list is sent, whole.
+  await fishCount(1).fill("8");
+  await save.click();
+  await expect(page.getByText("Tank saved.")).toBeVisible();
+  expect(writes[1].body).toEqual({
+    fish: [
+      { name: "Neon tetra", count: 8 },
+      { name: "f".repeat(80), count: 9999 },
+    ],
+  });
+
+  // Removing moves focus to the row that took its place, then the last, then Add.
+  await page.getByRole("link", { name: "Edit Tank" }).click();
+  await remove("Fish 1: Neon tetra").focus();
+  await press("Enter");
+  await expect(remove(`Fish 1: ${"f".repeat(80)}`)).toBeFocused();
+  await press("Enter");
+  await expect(addFish).toBeFocused();
+  await remove("Plant 1: Anubias").focus();
+  await press("Enter");
+  await expect(addPlant).toBeFocused();
+  await save.click();
+  await expect(page.getByText("Tank saved.")).toBeVisible();
+  expect(writes[2].body).toEqual({ fish: [], plants: [] });
+  await expect(summary).not.toContainText("Fish");
+  await expect(summary).not.toContainText("Plants");
+});
+
+test("Fish and Plant errors land on their own rows, and stay there", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Checked rows Tank", 40);
+  await page.goto(`/tanks/${id}/edit`);
+  const { name, save } = form(page);
+  const { addFish, addPlant, fishName, fishCount, plantName, remove } =
+    rows(page);
+  const badName = "Enter a name of 1–80 characters.";
+  const badCount = "Enter a whole number from 1 to 9999.";
+  const writes = writesOf(page);
+  await addFish.click();
+  await addFish.click();
+  await addFish.click();
+  await addPlant.click();
+  await fishName(2).fill("Guppy");
+  await fishCount(3).fill("2");
+  await plantName(1).fill("p".repeat(81));
+  await save.click();
+  // The first invalid control in screen order; the blank first row is fine.
+  await expect(fishCount(2)).toBeFocused();
+  await expect(fishCount(2)).toHaveAccessibleDescription(badCount);
+  await expect(fishName(3)).toHaveAccessibleDescription(badName);
+  await expect(plantName(1)).toHaveAccessibleDescription(badName);
+  for (const field of [fishName(1), fishCount(1), fishName(2), fishCount(3)])
+    await expect(field).toHaveAttribute("aria-invalid", "false");
+  expect(await fits(page)).toBe(true);
+  for (const count of ["0", "-1", "1.5", "10000", "1e2", "six"]) {
+    await fishCount(2).fill(count);
+    await save.click();
+    await expect(fishCount(2)).toBeFocused();
+    await expect(fishCount(2)).toHaveAccessibleDescription(badCount);
+  }
+  await fishCount(2).fill("9999");
+  await save.click();
+  await expect(fishName(3)).toBeFocused();
+  await fishName(3).fill("Betta");
+  await save.click();
+  await expect(plantName(1)).toBeFocused();
+  await plantName(1).fill("Moss");
+  expect(writes).toEqual([]);
+
+  // The API names rows by sent position, which skips the blank first row.
+  const url = `**/api/v1/tanks/${id}`;
+  await page.route(url, (route) =>
+    route.request().method() === "PATCH"
+      ? route.fulfill({
+          status: 400,
+          json: {
+            errors: [
+              { field: "fish.1.count", message: "Bad count" },
+              { field: "plants.0.name", message: "Bad plant" },
+            ],
+          },
+        })
+      : route.fallback(),
+  );
+  await save.click();
+  await expect(page.getByRole("alert")).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveText(
+    "Check the highlighted fields.",
+  );
+  await expect(fishCount(3)).toHaveAccessibleDescription("Bad count");
+  await expect(fishCount(2)).toHaveAccessibleDescription("");
+  await expect(plantName(1)).toHaveAccessibleDescription("Bad plant");
+  // Removing an earlier row moves the error with its own row.
+  await remove("Fish 2: Guppy").click();
+  await expect(fishName(2)).toHaveValue("Betta");
+  await expect(fishCount(2)).toHaveAccessibleDescription("Bad count");
+  await page.unroute(url);
+
+  // An unconfirmed save keeps the rows, then sends every field.
+  await loseReply(page, url, "PATCH");
+  await save.click();
+  await expect(page.getByRole("alert")).toContainText("not confirmed as saved");
+  await expect(fishName(2)).toHaveValue("Betta");
+  await page.unroute(url);
+  await name.fill("Renamed rows Tank");
+  await save.click();
+  await expect(page.getByText("Tank saved.")).toBeVisible();
+  expect(writes.at(-1)!.body).toEqual({
+    name: "Renamed rows Tank",
+    volumeLitres: 40,
+    brand: "",
+    model: "",
+    fish: [{ name: "Betta", count: 2 }],
+    plants: [{ name: "Moss" }],
+  });
+});
+
+test("a list stops at 100 rows", async ({ page }) => {
+  await signIn(page);
+  const id = await createTank(page, "Full Tank", 40);
+  await api(page, `tanks/${id}`, "PATCH", {
+    plants: Array.from({ length: 99 }, (_, i) => ({ name: `Plant kind ${i}` })),
+  });
+  await page.goto(`/tanks/${id}/edit`);
+  const { addFish, addPlant, plantName, remove } = rows(page);
+  await addPlant.click();
+  await expect(plantName(100)).toBeFocused();
+  await expect(addPlant).toBeDisabled();
+  await expect(addFish).toBeEnabled();
+  await expect(
+    page.getByText("100 rows is the most a Tank can list."),
+  ).toBeVisible();
+  await remove("Plant 100").click();
+  await expect(addPlant).toBeEnabled();
+});
+
+test("a Tank edit compares with the values first shown, not a background refetch", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Refetched Tank", 40);
+  await api(page, `tanks/${id}`, "PATCH", {
+    fish: [{ name: "Guppy", count: 3 }],
+  });
+  await page.clock.install();
+  await page.goto(`/tanks/${id}/edit`);
+  const { name, volume, save } = form(page);
+  const { fishCount } = rows(page);
+  await expect(volume).toHaveValue("40");
+  const elsewhere = {
+    volumeLitres: 50,
+    fish: [{ name: "Guppy", count: 9 }],
+    plants: [{ name: "Moss" }],
+  };
+  await api(page, `tanks/${id}`, "PATCH", elsewhere);
+  await refocus(page, `/tanks/${id}`);
+  await name.fill("Renamed");
+  await expect(save).toBeEnabled();
+  await name.fill("Refetched Tank");
+  await expect(save).toBeDisabled();
+  await expect(volume).toHaveValue("40");
+  await expect(fishCount(1)).toHaveValue("3");
+  await name.fill("Renamed");
+  const patch = page.waitForRequest((r) => r.method() === "PATCH");
+  await save.click();
+  // Untouched here, so the changes made elsewhere survive.
+  expect((await patch).postDataJSON()).toEqual({ name: "Renamed" });
+  await expect(page.getByText("Tank saved.")).toBeVisible();
+  expect(await api(page, `tanks/${id}`)).toMatchObject(elsewhere);
 });

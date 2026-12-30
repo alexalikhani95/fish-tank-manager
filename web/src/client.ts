@@ -11,6 +11,8 @@ export type Tank = {
   // "" when unset.
   brand: string;
   model: string;
+  fish: { name: string; count: number }[];
+  plants: { name: string }[];
   // Derived by GET tanks and GET tanks/:tankId; a just-created Tank has none.
   lastWaterChangeAt?: string | null;
   lastWaterTestAt?: string | null;

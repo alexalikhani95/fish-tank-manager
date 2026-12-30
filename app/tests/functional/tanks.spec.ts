@@ -237,6 +237,127 @@ test.group('Tanks', (group) => {
     assert.equal(await Tank.countDocuments({ userId }), 1)
   })
 
+  test('stores, replaces, keeps and clears fish and plants', async ({ client, assert }) => {
+    const limit = 'x'.repeat(80)
+    const created = await client
+      .post('/api/v1/tanks')
+      .header('cookie', cookie)
+      .json({
+        name: 'Nano',
+        volumeLitres: 30,
+        fish: [
+          { name: ' Neon tetra ', count: 6 },
+          { name: limit, count: 9999 },
+        ],
+        plants: [{ name: ' Anubias ' }, { name: limit }],
+      })
+    created.assertStatus(201)
+    const fish = [
+      { name: 'Neon tetra', count: 6 },
+      { name: limit, count: 9999 },
+    ]
+    const plants = [{ name: 'Anubias' }, { name: limit }]
+    // Exact: rows carry no _id.
+    assert.deepEqual(created.body().fish, fish)
+    assert.deepEqual(created.body().plants, plants)
+
+    const url = `/api/v1/tanks/${created.body()._id}`
+    const patch = async (body: object) => {
+      const response = await client.patch(url).header('cookie', cookie).json(body)
+      response.assertStatus(200)
+      return response.body()
+    }
+    const renamed = await patch({ name: 'Renamed' })
+    assert.deepEqual([renamed.fish, renamed.plants], [fish, plants])
+    const replaced = await patch({ fish: [{ name: 'Guppy', count: 1 }] })
+    assert.deepEqual([replaced.fish, replaced.plants], [[{ name: 'Guppy', count: 1 }], plants])
+    const cleared = await patch({ plants: [] })
+    assert.deepEqual([cleared.fish, cleared.plants], [[{ name: 'Guppy', count: 1 }], []])
+
+    const detail = await client.get(url).header('cookie', cookie)
+    const list = await client.get('/api/v1/tanks').header('cookie', cookie)
+    for (const tank of [detail.body(), list.body()[0]])
+      assert.deepEqual([tank.fish, tank.plants], [[{ name: 'Guppy', count: 1 }], []])
+
+    const full = Array.from({ length: 100 }, (_, i) => ({ name: `Kind ${i}` }))
+    const filled = await patch({ fish: full.map((row) => ({ ...row, count: 2 })), plants: full })
+    assert.lengthOf(filled.fish, 100)
+    assert.lengthOf(filled.plants, 100)
+  })
+
+  test('a tank without fish or plants reads and updates as empty arrays', async ({
+    client,
+    assert,
+  }) => {
+    const created = await client
+      .post('/api/v1/tanks')
+      .header('cookie', cookie)
+      .json({ name: 'New', volumeLitres: 30 })
+    assert.deepEqual([created.body().fish, created.body().plants], [[], []])
+
+    // Written before the fields existed, so past the model's defaults.
+    const { insertedId } = await Tank.collection.insertOne({
+      name: 'Old',
+      volumeLitres: 60,
+      userId,
+    } as never)
+    const url = `/api/v1/tanks/${insertedId}`
+    const detail = await client.get(url).header('cookie', cookie)
+    const list = await client.get('/api/v1/tanks').header('cookie', cookie)
+    const renamed = await client.patch(url).header('cookie', cookie).json({ name: 'Older' })
+    assert.lengthOf(list.body(), 2)
+    for (const tank of [detail.body(), ...list.body(), renamed.body()])
+      assert.deepEqual([tank.fish, tank.plants], [[], []])
+    const stocked = await client
+      .patch(url)
+      .header('cookie', cookie)
+      .json({ plants: [{ name: 'Moss' }] })
+    assert.deepEqual([stocked.body().fish, stocked.body().plants], [[], [{ name: 'Moss' }]])
+  })
+
+  test('rejects bad fish and plants, naming the row, and stores nothing', async ({
+    client,
+    assert,
+  }) => {
+    const fish = [{ name: 'Guppy', count: 3 }]
+    const tank = await Tank.create({ name: 'Nano', volumeLitres: 30, userId, fish })
+    const ok = { name: 'Guppy', count: 1 }
+    const cases: [object, string][] = [
+      ...['', '  ', 'x'.repeat(81), 5, null, undefined].flatMap((name): [object, string][] => [
+        [{ fish: [ok, { name, count: 1 }] }, 'fish.1.name'],
+        [{ plants: [{ name: 'Moss' }, { name }] }, 'plants.1.name'],
+      ]),
+      ...[0, -1, 1.5, 10000, '6', null, undefined].map((count): [object, string] => [
+        { fish: [ok, { name: 'Guppy', count }] },
+        'fish.1.count',
+      ]),
+      [{ fish: [{ ...ok, species: 'x' }] }, 'fish.0.species'],
+      [{ plants: [{ name: 'Moss', count: 1 }] }, 'plants.0.count'],
+      [{ fish: Array(101).fill(ok) }, 'fish'],
+      [{ plants: Array(101).fill({ name: 'Moss' }) }, 'plants'],
+      [{ fish: null }, 'fish'],
+      [{ plants: 'Moss' }, 'plants'],
+    ]
+    for (const [body, field] of cases) {
+      for (const response of [
+        await client
+          .post('/api/v1/tanks')
+          .header('cookie', cookie)
+          .json({ name: 'Nano', volumeLitres: 30, ...body }),
+        await client.patch(`/api/v1/tanks/${tank.id}`).header('cookie', cookie).json(body),
+      ]) {
+        response.assertStatus(400)
+        assert.deepEqual(
+          response.body().errors.map((error: { field: string }) => error.field),
+          [field]
+        )
+      }
+    }
+    assert.equal(await Tank.countDocuments({ userId }), 1)
+    const kept = await client.get(`/api/v1/tanks/${tank.id}`).header('cookie', cookie)
+    assert.deepEqual([kept.body().fish, kept.body().plants], [fish, []])
+  })
+
   test('rejects an update that sets the volume to zero', async ({ client }) => {
     const tank = await Tank.create({ name: 'Nano', volumeLitres: 30, userId })
 

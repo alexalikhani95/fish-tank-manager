@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTank, openInApp, signIn } from "./helpers";
+import { createTank, openInApp, signIn, refocus } from "./helpers";
 
 test("WaterTests save partial Readings, preserve zero and show history and both summaries", async ({
   page,
@@ -947,18 +947,6 @@ test("the delete confirmation tells apart entries that round to the same Reading
     /Nitrate: 20 ppm.*Nitrate: 20 ppm/,
   );
 });
-
-/** Return to the app after its queries went stale, and wait for the refetch. */
-async function refocus(page: Page, path: string) {
-  const refetched = page.waitForResponse((response) =>
-    response.url().endsWith(path),
-  );
-  await page.clock.fastForward(31_000);
-  await page.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
-  );
-  await (await refetched).finished();
-}
 
 test("an open WaterTest form keeps its temperature unit when the preference changes", async ({
   page,

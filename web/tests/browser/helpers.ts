@@ -73,3 +73,15 @@ export function api(page: Page, path: string, method = "GET", body?: object) {
     { path, method, body },
   );
 }
+
+/** Return to the app after its queries went stale, and wait for the refetch. */
+export async function refocus(page: Page, path: string) {
+  const refetched = page.waitForResponse((response) =>
+    response.url().endsWith(path),
+  );
+  await page.clock.fastForward(31_000);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+  );
+  await (await refetched).finished();
+}

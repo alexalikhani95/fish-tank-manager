@@ -11,10 +11,12 @@ import {
   type Tank,
 } from "../client";
 import { ApiError, type User } from "../session";
+import { newRow, rowId, type TankRow } from "../tank-rows";
 import { toLitres, volumeLabels, volumeText } from "../volume";
 import { Button } from "../components/ui/button";
 import { DeleteDialog } from "../components/delete-dialog";
 import { Field } from "../components/field";
+import { TankRows } from "../components/tank-rows";
 import { TankError } from "../components/tank-error";
 import { Title } from "../components/title";
 
@@ -35,6 +37,9 @@ function EditTank({ tankId }: { tankId: string }) {
   return <TankError error={tank.error} retry={() => void tank.refetch()} />;
 }
 
+/** A completely blank row is ignored; a half-filled one is sent to validation. */
+const filled = (row: TankRow) => !!(row.name.trim() || row.count.trim());
+
 /** Creates a Tank, or edits the one given. */
 export function TankForm({ tank }: { tank?: Tank }) {
   const user = useOutletContext<User>();
@@ -52,6 +57,12 @@ export function TankForm({ tank }: { tank?: Tank }) {
   const [volume, setVolume] = useState(shownVolume);
   const [brand, setBrand] = useState(original?.brand ?? "");
   const [model, setModel] = useState(original?.model ?? "");
+  const [fish, setFish] = useState(() =>
+    (original?.fish ?? []).map((row) => newRow(row.name, String(row.count))),
+  );
+  const [plants, setPlants] = useState(() =>
+    (original?.plants ?? []).map((row) => newRow(row.name)),
+  );
   const [checked, setChecked] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const feedback = useRef<HTMLDivElement>(null);
@@ -67,6 +78,22 @@ export function TankForm({ tank }: { tank?: Tank }) {
     volumeLitres: litres,
     brand: brand.trim(),
     model: model.trim(),
+    fish: fish.filter(filled).map((row) => ({
+      name: row.name.trim(),
+      count: Number(row.count),
+    })),
+    plants: plants.filter(filled).map((row) => ({ name: row.name.trim() })),
+  };
+  // By content: an array is never `===` another. Rows are rebuilt with the keys
+  // in one order, so that only their values can differ.
+  const same = (key: keyof typeof values) => {
+    if (!original) return false;
+    const before = {
+      ...original,
+      fish: original.fish.map(({ name, count }) => ({ name, count })),
+      plants: original.plants.map(({ name }) => ({ name })),
+    };
+    return JSON.stringify(values[key]) === JSON.stringify(before[key]);
   };
   // Once a save may have been recorded, the first values no longer tell us what
   // the server holds: send every field, and never go back to a partial patch.
@@ -76,17 +103,26 @@ export function TankForm({ tank }: { tank?: Tank }) {
       ? values
       : Object.fromEntries(
           Object.entries(values).filter(
-            ([key, value]) => value !== original[key as keyof typeof values],
+            ([key]) => !same(key as keyof typeof values),
           ),
         );
   const changed = Object.keys(patch).length > 0;
   // isPending renders too late to stop the second click of a double-click.
   const sending = useRef(false);
   const mutation = useMutation({
-    mutationFn: () =>
+    // `fish` and `plants` are the row keys in the order sent. The API names a bad
+    // row by its position there, which skips blank rows; the error must find its
+    // row, even after others are added or removed.
+    mutationFn: ({
+      body,
+    }: {
+      body: Partial<typeof values>;
+      fish: number[];
+      plants: number[];
+    }) =>
       session.request<Tank>(original ? `tanks/${original._id}` : "tanks", {
         method: original ? "PATCH" : "POST",
-        body: JSON.stringify(patch),
+        body: JSON.stringify(body),
       }),
     onSettled: async (saved, error) => {
       // Validation errors did not write. Any other failure may have.
@@ -110,7 +146,8 @@ export function TankForm({ tank }: { tank?: Tank }) {
     error instanceof ApiError && error.status === 400 ? error.errors : [];
   // A finite amount can still overflow in litres, e.g. 1e308 UK gal.
   const volumeInvalid = !(amount > 0) || !Number.isFinite(litres);
-  const invalid = {
+  // Keyed by element id, in screen order: the first invalid one gets the focus.
+  const invalid: Record<string, string | false> = {
     "tank-name":
       (values.name.length < 1 || values.name.length > 80) &&
       "Enter a name of 1–80 characters.",
@@ -121,13 +158,32 @@ export function TankForm({ tank }: { tank?: Tank }) {
     "tank-model":
       values.model.length > 80 && "Enter a model of up to 80 characters.",
   };
+  for (const [kind, rows] of [
+    ["fish", fish],
+    ["plants", plants],
+  ] as const)
+    for (const row of rows.filter(filled)) {
+      const length = row.name.trim().length;
+      invalid[rowId(kind, row.key, "name")] =
+        (length < 1 || length > 80) && "Enter a name of 1–80 characters.";
+      if (kind === "fish")
+        invalid[rowId(kind, row.key, "count")] =
+          !/^0*[1-9]\d{0,3}$/.test(row.count.trim()) &&
+          "Enter a whole number from 1 to 9999.";
+    }
   const firstInvalid = Object.entries(invalid).find(([, message]) => message);
-  const fieldError = (field: keyof typeof values, local: string | false) =>
-    (checked && local) ||
+  const fieldError = (field: string, id: string) =>
+    (checked && invalid[id]) ||
     serverErrors
       .filter((e) => e.field === field)
       .map((e) => e.message)
       .join(". ");
+  const rowError =
+    (kind: "fish" | "plants") => (row: TankRow, part: "name" | "count") =>
+      fieldError(
+        `${kind}.${mutation.variables?.[kind].indexOf(row.key)}.${part}`,
+        rowId(kind, row.key, part),
+      );
   return (
     <section>
       <Title>{original ? "Edit Tank" : "Add Tank"}</Title>
@@ -140,8 +196,13 @@ export function TankForm({ tank }: { tank?: Tank }) {
           if (firstInvalid) document.getElementById(firstInvalid[0])?.focus();
           else if (online && changed && !sending.current) {
             sending.current = true;
+            const sent = {
+              body: patch,
+              fish: fish.filter(filled).map((row) => row.key),
+              plants: plants.filter(filled).map((row) => row.key),
+            };
             // Not after a success: the form is about to be left.
-            mutation.mutate(undefined, {
+            mutation.mutate(sent, {
               onError: () => {
                 sending.current = false;
               },
@@ -184,7 +245,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
           value={name}
           onChange={(e) => setName(e.target.value)}
           disabled={mutation.isPending}
-          error={fieldError("name", invalid["tank-name"])}
+          error={fieldError("name", "tank-name")}
         />
         <Field
           id="tank-volume"
@@ -193,7 +254,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
           value={volume}
           onChange={(e) => setVolume(e.target.value)}
           disabled={mutation.isPending}
-          error={fieldError("volumeLitres", invalid["tank-volume"])}
+          error={fieldError("volumeLitres", "tank-volume")}
         />
         <Field
           id="tank-brand"
@@ -201,7 +262,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
           value={brand}
           onChange={(e) => setBrand(e.target.value)}
           disabled={mutation.isPending}
-          error={fieldError("brand", invalid["tank-brand"])}
+          error={fieldError("brand", "tank-brand")}
         />
         <Field
           id="tank-model"
@@ -209,7 +270,23 @@ export function TankForm({ tank }: { tank?: Tank }) {
           value={model}
           onChange={(e) => setModel(e.target.value)}
           disabled={mutation.isPending}
-          error={fieldError("model", invalid["tank-model"])}
+          error={fieldError("model", "tank-model")}
+        />
+        <TankRows
+          kind="fish"
+          rows={fish}
+          onChange={setFish}
+          disabled={mutation.isPending}
+          error={fieldError("fish", "tank-fish")}
+          rowError={rowError("fish")}
+        />
+        <TankRows
+          kind="plants"
+          rows={plants}
+          onChange={setPlants}
+          disabled={mutation.isPending}
+          error={fieldError("plants", "tank-plants")}
+          rowError={rowError("plants")}
         />
         <Button
           type="submit"
