@@ -5,6 +5,7 @@ import { refreshTanks, session, type Tank } from "../client";
 import type { User } from "../session";
 import { formatDayAgo } from "../day";
 import { formatVolume } from "../volume";
+import { TankImage } from "../components/tank-photo";
 import { Title } from "../components/title";
 import { Unavailable } from "../components/unavailable";
 
@@ -55,6 +56,12 @@ export function Dashboard() {
                 to={`/tanks/${tank._id}`}
                 className="flex flex-col items-start rounded-md border border-input bg-white p-4 no-underline"
               >
+                <TankImage
+                  tank={tank}
+                  // Several may fail at once: they share one refetch.
+                  refetch={() => void tanks.refetch({ cancelRefetch: false })}
+                  className="mb-3 h-40 w-full rounded-md object-cover"
+                />
                 <span className="w-full text-lg font-semibold break-words underline underline-offset-4">
                   {tank.name}
                 </span>

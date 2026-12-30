@@ -14,6 +14,7 @@ export type Tank = {
   fish: { name: string; count: number }[];
   plants: { name: string }[];
   // Derived by GET tanks and GET tanks/:tankId; a just-created Tank has none.
+  photoUrl?: string | null;
   lastWaterChangeAt?: string | null;
   lastWaterTestAt?: string | null;
 };

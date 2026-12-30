@@ -6,6 +6,7 @@ import { formatDayAgo } from "../day";
 import { WaterTestLog } from "./water-test-log";
 import { formatVolume } from "../volume";
 import { TankError } from "../components/tank-error";
+import { TankPhoto } from "../components/tank-photo";
 import { Title } from "../components/title";
 import { WaterChangeLog } from "./water-change-log";
 
@@ -50,6 +51,10 @@ function TankDetail({ tankId }: { tankId: string }) {
           Tank saved.
         </p>
       )}
+      <TankPhoto
+        tank={tank.data}
+        refetch={() => void tank.refetch({ cancelRefetch: false })}
+      />
       <dl className="mb-6 space-y-3">
         <div>
           <dt className="text-sm text-muted-foreground">Volume</dt>
