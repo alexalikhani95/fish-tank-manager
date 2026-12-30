@@ -84,7 +84,7 @@ fi
 TMP=$(mktemp -d)
 C=
 cleanup() {
-  if [ -n "$C" ]; then docker rm -f "$C" >/dev/null 2>&1 || true; fi
+  if [ -n "$C" ]; then docker rm -f -v "$C" >/dev/null 2>&1 || true; fi
   rm -rf "$TMP"
 }
 trap cleanup EXIT

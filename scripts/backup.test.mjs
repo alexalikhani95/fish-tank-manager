@@ -30,7 +30,7 @@ test("backup accepts empty Tanks and logs and rejects incomplete copies", async 
   const temp = mkdtempSync(join(tmpdir(), "fishtank-backup-test-"));
   let container;
   t.after(() => {
-    if (container) run("docker", ["rm", "-f", container]);
+    if (container) run("docker", ["rm", "-f", "-v", container]);
     rmSync(temp, { recursive: true, force: true });
   });
   container = checked("docker", [
