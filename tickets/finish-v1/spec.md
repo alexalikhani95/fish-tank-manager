@@ -88,3 +88,9 @@ The keeper approved the spec, all six tickets and these choices ("yes to all, me
 - Add a private S3 bucket for Photos in prod. Photos are not in the nightly backup.
 
 Merging this branch and deploying it, including the Terraform apply that creates the bucket, still need the keeper's word at stop 3.
+
+## Discovered
+
+- **Unit capture (03).** Add Tank holds the unit it opened with in `useState(user.volumeUnit)`. The shared create/edit form must keep that and never convert with the live `user.volumeUnit`.
+- **Prefill (03).** `formatVolume` and `formatAmount` round for display. Neither may be used to prefill a form.
+- **Shared User in browser tests (all).** Every browser spec signs in as one User. A spec that changes units must reset them to L and °C in `afterEach`.
