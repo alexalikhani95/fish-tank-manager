@@ -165,13 +165,14 @@ Deep links matter: the installed PWA reopens on the last screen, and a tank is s
 
 **Server state (`web/`)** — TanStack Query over a thin `fetch` wrapper (`web/src/session.ts`) that sends `credentials: 'include'` (the JWT cookie, ADR-0006), throws on non-2xx, and cancels/clears private queries on a protected-request 401. `GET me` uses `['me']` to resolve the current User before private screens render; a null User redirects to `/login`. Login 401 stays on the form. Network/server failures show unavailable/retry, never invalid credentials. That screen appears only until `me` has first resolved; a later failed recheck keeps the current screen, so an open form keeps its typed values. Confirmed login/logout cancels private queries and replaces the User; failed logout retains the User with unconfirmed feedback. Every request checks its login generation so even a late response that ignores abort cannot affect another login. Query functions must pass their `signal` to `session.request`. Passwords stay only in form memory and clear after a submission; neither credentials nor query data are persisted. Dev runs the API behind a Vite proxy so the cookie stays same-origin. Query owns caching and refetching; the wrapper owns transport and auth.
 
-| Key                                  | Source                            |
-| ------------------------------------ | --------------------------------- |
-| `['me']`                             | `GET me` — current User or null   |
-| `['tanks']`                          | `GET tanks` — dashboard summaries |
-| `['tanks', tankId]`                  | `GET tanks/:tankId`               |
-| `['tanks', tankId, 'water-changes']` | `GET …/water-changes`             |
-| `['tanks', tankId, 'water-tests']`   | `GET …/water-tests`               |
+| Key                                  | Source                               |
+| ------------------------------------ | ------------------------------------ |
+| `['me']`                             | `GET me` — current User or null      |
+| `['tanks']`                          | `GET tanks` — dashboard summaries    |
+| `['tanks', tankId]`                  | `GET tanks/:tankId`                  |
+| `['tanks', tankId, 'water-changes']` | `GET …/water-changes`                |
+| `['tanks', tankId, 'water-tests']`   | `GET …/water-tests`                  |
+| `['tanks', tankId, 'photo-upload']`  | none: client-only, see Photo screens |
 
 **Tank screens.** The authenticated routes share one layout (Dashboard and Settings links, sign-out, User email) and read the current User's `volumeUnit` for labels and display. Dashboard (`['tanks']`) and Tank detail (`['tanks', tankId]`) each show distinct loading, unavailable/retry and empty states; a 404 from `GET tanks/:tankId` (missing, foreign or malformed id) shows "Tank not found", while network/5xx show unavailable/retry and a 401 goes through the session wrapper's redirect. The detail screen is keyed by `tankId`, so switching Tanks never shows another Tank's data. Loaded detail stays visible through a failed refetch, except a 404: the Tank was deleted, so it shows "Tank not found". Detail lists brand, model, Fish (“Neon tetra × 6”) and Plants when set. Cards show "Last water change: 1 Nov 2026 (12 days ago)" from `lastWaterChangeAt`, or "No water changes yet.", plus a "Log water change" link per Tank; detail shows the same summary, a log link and the WaterChange log. Both summaries use `formatDayAgo`: the day plus “today”, “yesterday” or “N days ago”, counted in calendar days on the User's own clock; a future day (the API's one-day slack) shows the date alone.
 

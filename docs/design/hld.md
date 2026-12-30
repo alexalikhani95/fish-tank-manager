@@ -21,12 +21,12 @@ _Living document._ Components, boundaries, core flows, cross-cutting rules. Reco
                                  S3 backup bucket (30-day copies)
 ```
 
-| Component           | Role                                                                                                                                | Talks to            |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| **PWA** (`web/`)    | Mobile-first React app; installable via Add to Home Screen. The browser holds the httpOnly auth cookie. Converts units at the edge. | API, S3 (presigned) |
-| **API** (`app/`)    | AdonisJS without Lucid (ADR-0003). Auth, ownership checks, all CRUD, presigned URL issuing.                                         | MongoDB, S3 (sign)  |
-| **MongoDB** (Atlas) | The only database (ADR-0002) — users, tanks, water changes, water tests.                                                            | —                   |
-| **S3 photos**       | One object per tank. Private; every read is a short-lived presigned GET.                                                            | —                   |
+| Component           | Role                                                                                                                                | Talks to                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **PWA** (`web/`)    | Mobile-first React app; installable via Add to Home Screen. The browser holds the httpOnly auth cookie. Converts units at the edge. | API, S3 (presigned)               |
+| **API** (`app/`)    | AdonisJS without Lucid (ADR-0003). Auth, ownership checks, all CRUD, presigned URL issuing.                                         | MongoDB, S3 (sign, check, delete) |
+| **MongoDB** (Atlas) | The only database (ADR-0002) — users, tanks, water changes, water tests.                                                            | —                                 |
+| **S3 photos**       | One object per tank. Private; every read is a short-lived presigned GET.                                                            | —                                 |
 
 No worker, queue, cache, or email service in v1. Stack choices and reasons: `PLAN.md` → Tech Stack; reversals get an ADR.
 
