@@ -26,7 +26,7 @@ function checked(command, args, options) {
   return result.stdout.trim();
 }
 
-test("backup accepts empty logs and rejects incomplete copies", async (t) => {
+test("backup accepts empty Tanks and logs and rejects incomplete copies", async (t) => {
   const temp = mkdtempSync(join(tmpdir(), "fishtank-backup-test-"));
   let container;
   t.after(() => {
@@ -180,19 +180,21 @@ exec "$REAL_DOCKER" "$@"
     },
   );
 
-  for (const collection of ["users", "tanks"]) {
-    for (const operation of ["drop", "deleteMany"]) {
-      await t.test(
-        `${collection} ${operation === "drop" ? "missing" : "empty"} rejects before saving`,
-        () => {
-          seed(`d.${collection}.${operation}({})`);
-          rejects(
-            {},
-            new RegExp(`required collection ${collection} is missing or empty`),
-          );
-        },
-      );
-    }
+  for (const operation of ["drop", "deleteMany"]) {
+    const state = operation === "drop" ? "missing" : "empty";
+    await t.test(`users ${state} rejects before saving`, () => {
+      seed(`d.users.${operation}({})`);
+      rejects({}, /required collection users is missing or empty/);
+    });
+
+    await t.test(`tanks ${state} restores whole`, () => {
+      seed(`d.tanks.${operation}({})`);
+      const result = backup();
+      assert.equal(result.status, 0, result.stdout + result.stderr);
+      assert.match(result.stdout, /the copy restores whole/);
+      if (operation === "drop") assert.doesNotMatch(result.stdout, /tanks/);
+      else assert.match(result.stdout, /tanks\s+0/);
+    });
   }
 
   await t.test("empty dump rejects before saving", () => {
@@ -238,6 +240,20 @@ exec "$REAL_DOCKER" "$@"
       /water_tests: dumped 1, restored none/,
     );
   });
+
+  for (const [state, extra, count] of [
+    ["nonempty", "", 1],
+    ["empty", "d.tanks.deleteMany({})", 0],
+  ]) {
+    await t.test(`dumped ${state} tanks not restored rejects`, () => {
+      const replacement = archive(`no-tanks-${state}`, "d.tanks.drop()");
+      seed(extra);
+      rejects(
+        { REPLACEMENT_ARCHIVE: replacement },
+        new RegExp(`tanks: dumped ${count}, restored none`),
+      );
+    });
+  }
 
   await t.test("extra restored collection rejects before saving", () => {
     const replacement = archive(

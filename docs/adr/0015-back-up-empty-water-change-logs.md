@@ -1,6 +1,6 @@
 # 0015. Back up empty WaterChange logs
 
-- **Status:** Accepted
+- **Status:** Accepted, partly superseded by [0016](0016-back-up-without-tanks.md): `tanks` is no longer required
 - **Date:** 2026-12-29
 
 ## Context

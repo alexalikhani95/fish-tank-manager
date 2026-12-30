@@ -12,9 +12,9 @@ Let the nightly backup pass when the User has deleted every Tank, following the 
 
 ## Acceptance criteria
 
-- [ ] Every point for this ticket in the spec's "Settled at spec check" is met and tested where testable.
-- [ ] Empty and absent `tanks` both pass a real dump and restore. Missing or empty `users`, count mismatches and collection-set mismatches still fail before upload.
-- [ ] A new ADR records the change and supersedes that part of ADR-0015; the runbook matches.
-- [ ] No production or AWS access.
+- [x] Every point for this ticket in the spec's "Settled at spec check" is met and tested where testable.
+- [x] Empty and absent `tanks` both pass a real dump and restore. Missing or empty `users`, count mismatches and collection-set mismatches still fail before upload.
+- [x] A new ADR records the change and supersedes that part of ADR-0015; the runbook matches.
+- [x] No production or AWS access.
 
 ## Comments
