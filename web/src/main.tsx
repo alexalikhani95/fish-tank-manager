@@ -44,7 +44,7 @@ function App() {
       )}
       {me.isPending ? (
         <p role="status">Checking your sign-in…</p>
-      ) : me.isError ? (
+      ) : me.isError && me.data === undefined ? (
         <section>
           <h1
             ref={heading}
