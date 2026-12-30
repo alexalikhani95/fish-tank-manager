@@ -158,6 +158,85 @@ test.group('Tanks', (group) => {
     response.assertBodyContains({ name: 'New name', volumeLitres: 54 })
   })
 
+  test('stores, trims, keeps and clears brand and model', async ({ client, assert }) => {
+    const limit = 'x'.repeat(80)
+    const created = await client
+      .post('/api/v1/tanks')
+      .header('cookie', cookie)
+      .json({ name: 'Nano', volumeLitres: 30, brand: '  Fluval ', model: ` ${limit} ` })
+    created.assertStatus(201)
+    created.assertBodyContains({ brand: 'Fluval', model: limit })
+
+    const url = `/api/v1/tanks/${created.body()._id}`
+    const patch = (body: object) => client.patch(url).header('cookie', cookie).json(body)
+    const renamed = await patch({ name: 'Renamed' })
+    renamed.assertBodyContains({ name: 'Renamed', brand: 'Fluval', model: limit })
+    const changed = await patch({ brand: '', model: ' Flex ' })
+    changed.assertStatus(200)
+    changed.assertBodyContains({ brand: '', model: 'Flex' })
+
+    const detail = await client.get(url).header('cookie', cookie)
+    detail.assertBodyContains({ brand: '', model: 'Flex' })
+    const list = await client.get('/api/v1/tanks').header('cookie', cookie)
+    assert.containsSubset(list.body(), [{ brand: '', model: 'Flex' }])
+  })
+
+  test('a tank without brand or model reads and updates as empty strings', async ({
+    client,
+    assert,
+  }) => {
+    const created = await client
+      .post('/api/v1/tanks')
+      .header('cookie', cookie)
+      .json({ name: 'New', volumeLitres: 30 })
+    created.assertBodyContains({ brand: '', model: '' })
+
+    // Written before the fields existed, so past the model's defaults.
+    const { insertedId } = await Tank.collection.insertOne({
+      name: 'Old',
+      volumeLitres: 60,
+      userId,
+    })
+    const url = `/api/v1/tanks/${insertedId}`
+    const detail = await client.get(url).header('cookie', cookie)
+    detail.assertStatus(200)
+    detail.assertBodyContains({ name: 'Old', brand: '', model: '' })
+    const list = await client.get('/api/v1/tanks').header('cookie', cookie)
+    assert.lengthOf(
+      list
+        .body()
+        .filter((tank: { brand: string; model: string }) => tank.brand === '' && tank.model === ''),
+      2
+    )
+    const updated = await client.patch(url).header('cookie', cookie).json({ name: 'Older' })
+    updated.assertBodyContains({ name: 'Older', brand: '', model: '' })
+  })
+
+  test('rejects a brand or model that is too long or not text', async ({ client, assert }) => {
+    const tank = await Tank.create({ name: 'Nano', volumeLitres: 30, userId })
+    for (const field of ['brand', 'model']) {
+      for (const value of ['x'.repeat(81), null, 5]) {
+        for (const response of [
+          await client
+            .post('/api/v1/tanks')
+            .header('cookie', cookie)
+            .json({ name: 'Nano', volumeLitres: 30, [field]: value }),
+          await client
+            .patch(`/api/v1/tanks/${tank.id}`)
+            .header('cookie', cookie)
+            .json({ [field]: value }),
+        ]) {
+          response.assertStatus(400)
+          assert.deepEqual(
+            response.body().errors.map((error: { field: string }) => error.field),
+            [field]
+          )
+        }
+      }
+    }
+    assert.equal(await Tank.countDocuments({ userId }), 1)
+  })
+
   test('rejects an update that sets the volume to zero', async ({ client }) => {
     const tank = await Tank.create({ name: 'Nano', volumeLitres: 30, userId })
 
@@ -234,6 +313,35 @@ test.group('Tanks', (group) => {
       WaterChange.deleteMany = original
     }
     assert.isNotNull(await Tank.findById(tank.id))
+  })
+
+  test('a delete that fails part-way keeps the tank, and a second delete finishes', async ({
+    client,
+    assert,
+  }) => {
+    const tank = await Tank.create({ name: 'Half gone', volumeLitres: 10, userId })
+    await WaterChange.create({ tankId: tank._id, userId, at: '2026-11-01', percent: 20 })
+    await WaterTest.create({ tankId: tank._id, userId, at: '2026-11-01', readings: { ph: 7 } })
+    const url = `/api/v1/tanks/${tank.id}`
+    const original = WaterTest.deleteMany
+    WaterTest.deleteMany = (() => {
+      throw new Error('database unavailable')
+    }) as unknown as typeof WaterTest.deleteMany
+    try {
+      const failed = await client.delete(url).header('cookie', cookie)
+      failed.assertStatus(500)
+    } finally {
+      WaterTest.deleteMany = original
+    }
+    const kept = await client.get(url).header('cookie', cookie)
+    kept.assertStatus(200)
+    kept.assertBodyContains({ lastWaterChangeAt: null, lastWaterTestAt: '2026-11-01' })
+
+    const finished = await client.delete(url).header('cookie', cookie)
+    finished.assertStatus(204)
+    assert.equal(await WaterTest.countDocuments({ tankId: tank._id }), 0)
+    const gone = await client.get(url).header('cookie', cookie)
+    gone.assertStatus(404)
   })
 
   test("deleting another user's tank keeps its WaterChanges", async ({ client, assert }) => {

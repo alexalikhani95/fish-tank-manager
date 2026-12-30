@@ -1,6 +1,7 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useOutletContext } from "react-router";
-import { session, type Tank } from "../client";
+import { Link, useLocation, useOutletContext } from "react-router";
+import { refreshTanks, session, type Tank } from "../client";
 import type { User } from "../session";
 import { formatDayAgo } from "../day";
 import { formatVolume } from "../volume";
@@ -13,9 +14,27 @@ export function Dashboard() {
     queryKey: ["tanks"],
     queryFn: ({ signal }) => session.request<Tank[]>("tanks", { signal }),
   });
+  const removed = (
+    useLocation().state as {
+      removedTank?: { id: string; message: string };
+    } | null
+  )?.removedTank;
+  useEffect(() => {
+    if (!removed) return;
+    // Here, not where it was deleted: a screen still showing the Tank would refetch it.
+    session.client.removeQueries({ queryKey: ["tanks", removed.id] });
+    void refreshTanks();
+  }, [removed]);
+  // The cached list may still hold it until that refresh arrives.
+  const shown = tanks.data?.filter((tank) => tank._id !== removed?.id) ?? [];
   return (
     <section>
       <Title>Your Tanks</Title>
+      {removed && (
+        <p role="status" className="mb-6 rounded-md bg-muted p-4 break-words">
+          {removed.message}
+        </p>
+      )}
       <p className="mb-6">
         <Link to="/tanks/new">Add Tank</Link>
       </p>
@@ -23,14 +42,14 @@ export function Dashboard() {
         <p role="status">Loading your Tanks…</p>
       ) : tanks.isError ? (
         <Unavailable what="your Tanks" retry={() => void tanks.refetch()} />
-      ) : tanks.data.length === 0 ? (
+      ) : shown.length === 0 ? (
         <div className="rounded-md bg-muted p-4">
           <p className="font-semibold">No Tanks yet</p>
           <p>Add your first Tank to start its log.</p>
         </div>
       ) : (
         <ul className="space-y-3">
-          {tanks.data.map((tank) => (
+          {shown.map((tank) => (
             <li key={tank._id}>
               <Link
                 to={`/tanks/${tank._id}`}

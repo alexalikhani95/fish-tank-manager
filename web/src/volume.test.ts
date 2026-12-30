@@ -1,5 +1,11 @@
 import { expect, test } from "vitest";
-import { formatAmount, formatVolume, fromLitres, toLitres } from "./volume";
+import {
+  formatAmount,
+  formatVolume,
+  fromLitres,
+  toLitres,
+  volumeText,
+} from "./volume";
 
 test("volume uses exact, distinct gallon factors and retains round-trip precision", () => {
   expect(toLitres(12.5, "L")).toBe(12.5);
@@ -20,6 +26,13 @@ test("display rounds to whole units and never conflates the two gallons", () => 
   expect(formatVolume(100, "usGal")).toBe("26 US gal");
   expect(formatVolume(100, "ukGal")).toBe("22 UK gal");
   expect(formatVolume(toLitres(10.25, "ukGal"), "ukGal")).toBe("10 UK gal");
+});
+
+test("a form's text keeps the volume to 12 significant digits", () => {
+  expect(volumeText(80.25, "L")).toBe("80.25");
+  expect(volumeText(37.85411784, "usGal")).toBe("10");
+  expect(volumeText(100, "usGal")).toBe("26.4172052358");
+  expect(volumeText(100, "ukGal")).toBe("21.9969248299");
 });
 
 test("amounts keep one decimal below 10 and never read as nothing", () => {

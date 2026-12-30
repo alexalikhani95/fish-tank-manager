@@ -69,7 +69,7 @@ No worker, queue, cache, or email service in v1. Stack choices and reasons: `PLA
 
 **Delete a tank**
 
-One service call: delete its WaterChanges, its WaterTests and its S3 object, then the Tank. Not transactional (Mongo M0 is a replica set so multi-document transactions are available, but a half-deleted tank's orphan documents are invisible — every read is scoped by `tankId` under a Tank that no longer exists — so a transaction buys nothing here).
+One service call: delete its S3 object, then its WaterChanges and WaterTests, then the Tank, so a storage failure never costs the logs and a repeated delete finishes a partial one. Not transactional (Mongo M0 is a replica set so multi-document transactions are available, but a half-deleted tank's orphan documents are invisible — every read is scoped by `tankId` under a Tank that no longer exists — so a transaction buys nothing here).
 
 ## Cross-cutting
 

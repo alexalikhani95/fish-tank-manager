@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useOutletContext, useParams } from "react-router";
 import { tankQuery } from "../client";
-import type { User } from "../session";
+import { ApiError, type User } from "../session";
 import { formatDayAgo } from "../day";
 import { WaterTestLog } from "./water-test-log";
 import { formatVolume } from "../volume";
@@ -20,11 +20,14 @@ function TankDetail({ tankId }: { tankId: string }) {
   const state = useLocation().state as {
     saved?: boolean;
     waterTestSaved?: boolean;
+    tankSaved?: boolean;
   } | null;
   const saved = state?.saved;
   const tank = useQuery(tankQuery(tankId));
-  // Loaded data stays visible if a later refetch fails (e.g. offline).
-  if (!tank.data) {
+  // Loaded data stays visible if a later refetch fails (e.g. offline), unless the
+  // Tank has since been deleted.
+  const gone = tank.error instanceof ApiError && tank.error.status === 404;
+  if (!tank.data || gone) {
     if (tank.isPending) return <p role="status">Loading Tank…</p>;
     return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
   }
@@ -42,6 +45,11 @@ function TankDetail({ tankId }: { tankId: string }) {
           Water test saved.
         </p>
       )}
+      {state?.tankSaved && (
+        <p role="status" className="mb-6 rounded-md bg-muted p-4">
+          Tank saved.
+        </p>
+      )}
       <dl className="mb-6 space-y-3">
         <div>
           <dt className="text-sm text-muted-foreground">Volume</dt>
@@ -49,6 +57,18 @@ function TankDetail({ tankId }: { tankId: string }) {
             {formatVolume(tank.data.volumeLitres, user.volumeUnit)}
           </dd>
         </div>
+        {tank.data.brand && (
+          <div>
+            <dt className="text-sm text-muted-foreground">Brand</dt>
+            <dd className="m-0 text-lg break-words">{tank.data.brand}</dd>
+          </div>
+        )}
+        {tank.data.model && (
+          <div>
+            <dt className="text-sm text-muted-foreground">Model</dt>
+            <dd className="m-0 text-lg break-words">{tank.data.model}</dd>
+          </div>
+        )}
         <div>
           <dt className="text-sm text-muted-foreground">Last water change</dt>
           <dd className="m-0 text-lg">
@@ -64,6 +84,14 @@ function TankDetail({ tankId }: { tankId: string }) {
           </dd>
         </div>
       </dl>
+      <p className="mb-6">
+        <Link
+          to={`/tanks/${tankId}/edit`}
+          className="inline-flex min-h-11 items-center"
+        >
+          Edit Tank
+        </Link>
+      </p>
       <p className="mb-6">
         <Link
           to={`/tanks/${tankId}/water-change`}

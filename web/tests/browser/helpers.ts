@@ -57,3 +57,19 @@ export function openInApp(page: Page, path: string) {
     dispatchEvent(new PopStateEvent("popstate"));
   }, path);
 }
+
+/** Call the real API from the page and return the JSON reply. */
+export function api(page: Page, path: string, method = "GET", body?: object) {
+  return page.evaluate(
+    async ({ path, method, body }) => {
+      const response = await fetch(`/api/v1/${path}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body && JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
+      return response.status === 204 ? undefined : response.json();
+    },
+    { path, method, body },
+  );
+}

@@ -7,6 +7,9 @@ export const toLitres = (volume: number, unit: VolumeUnit) =>
   volume * litresPerUnit[unit];
 export const fromLitres = (volume: number, unit: VolumeUnit) =>
   volume / litresPerUnit[unit];
+/** Stored litres as input text, exact but for floating-point noise. */
+export const volumeText = (litres: number, unit: VolumeUnit) =>
+  String(Number(fromLitres(litres, unit).toPrecision(12)));
 // Only display rounds (lld.md → Unit conversion); stored litres keep full precision.
 export const formatVolume = (litres: number, unit: VolumeUnit) =>
   `${Math.round(fromLitres(litres, unit))} ${volumeLabels[unit]}`;

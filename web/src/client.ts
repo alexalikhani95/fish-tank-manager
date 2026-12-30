@@ -8,6 +8,9 @@ export type Tank = {
   _id: string;
   name: string;
   volumeLitres: number;
+  // "" when unset.
+  brand: string;
+  model: string;
   // Derived by GET tanks and GET tanks/:tankId; a just-created Tank has none.
   lastWaterChangeAt?: string | null;
   lastWaterTestAt?: string | null;
@@ -37,7 +40,7 @@ export function useOnline() {
   return useSyncExternalStore(subscribe, () => navigator.onLine);
 }
 
-/** `['tanks', tankId]` — shared by Tank detail and the WaterChange form. */
+/** `['tanks', tankId]` — shared by Tank detail and the forms under it. */
 export const tankQuery = (tankId: string) => ({
   queryKey: ["tanks", tankId],
   queryFn: ({ signal }: { signal: AbortSignal }) =>
@@ -56,6 +59,14 @@ export const waterChangesQuery = (tankId: string) => ({
     session.request<WaterChange[]>(`tanks/${tankId}/water-changes`, { signal }),
 });
 
+/** Refresh the Dashboard's list alone, even while no screen shows it. */
+export const refreshTanks = () =>
+  session.client.invalidateQueries({
+    queryKey: ["tanks"],
+    exact: true,
+    refetchType: "all",
+  });
+
 /** Refresh log-derived dates as well as the Tank's cached histories. */
 export async function refreshTankLogs(tankId: string) {
   await Promise.all([
@@ -63,10 +74,6 @@ export async function refreshTankLogs(tankId: string) {
       queryKey: ["tanks", tankId],
       refetchType: "all",
     }),
-    session.client.invalidateQueries({
-      queryKey: ["tanks"],
-      exact: true,
-      refetchType: "all",
-    }),
+    refreshTanks(),
   ]);
 }

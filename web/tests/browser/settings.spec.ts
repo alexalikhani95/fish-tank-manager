@@ -1,21 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTank, signIn } from "./helpers";
-
-/** Call the real API from the page and return the JSON reply. */
-function api(page: Page, path: string, method = "GET", body?: object) {
-  return page.evaluate(
-    async ({ path, method, body }) => {
-      const response = await fetch(`/api/v1/${path}`, {
-        method,
-        headers: { "Content-Type": "application/json" },
-        body: body && JSON.stringify(body),
-      });
-      if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
-      return response.json();
-    },
-    { path, method, body },
-  );
-}
+import { api, createTank, signIn } from "./helpers";
 
 /** A calendar day relative to the browser's own today. */
 function day(page: Page, offset: number) {
@@ -178,18 +162,27 @@ test("Settings keeps the choice when offline, pending, failed or unconfirmed", a
   await expect(save).toBeDisabled();
 });
 
-test("an open Add Tank form keeps the unit it opened with", async ({
-  page,
-}) => {
-  await page.clock.install();
-  await signIn(page);
-  await page.goto("/tanks/new");
-  await page.getByLabel("Volume (L)").fill("30");
-  await api(page, "me", "PATCH", { volumeUnit: "usGal" });
-  // Returning to the app after a while rechecks the User.
-  await page.clock.fastForward(60_000);
-  const rechecked = page.waitForResponse("**/api/v1/me");
-  await page.evaluate(() => dispatchEvent(new Event("visibilitychange")));
-  await rechecked;
-  await expect(page.getByLabel("Volume (L)")).toHaveValue("30");
-});
+for (const screen of ["Add", "Edit"])
+  test(`an open ${screen} Tank form keeps the unit it opened with`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await signIn(page);
+    const id = await createTank(page, "Open form Tank", 40);
+    await page.goto(screen === "Add" ? "/tanks/new" : `/tanks/${id}/edit`);
+    await page.getByLabel("Volume (L)").fill("30");
+    await api(page, "me", "PATCH", { volumeUnit: "usGal" });
+    // Returning to the app after a while rechecks the User.
+    await page.clock.fastForward(60_000);
+    const rechecked = page.waitForResponse("**/api/v1/me");
+    await page.evaluate(() => dispatchEvent(new Event("visibilitychange")));
+    await rechecked;
+    await expect(page.getByLabel("Volume (L)")).toHaveValue("30");
+    await page.getByLabel("Name", { exact: true }).fill("Kept unit Tank");
+    const write = page.waitForRequest((r) =>
+      ["POST", "PATCH"].includes(r.method()),
+    );
+    await page.getByRole("button", { name: /^(Create|Save) Tank$/ }).click();
+    expect((await write).postDataJSON()).toMatchObject({ volumeLitres: 30 });
+    await expect(page.locator("dl").first()).toContainText("8 US gal");
+  });

@@ -66,10 +66,10 @@ export default class TanksController {
    * (docs/design/lld.md → Cascade delete). Errors propagate as a 500.
    */
   async destroy({ response, tank, userId }: HttpContext) {
+    // The S3 photo joins the cascade here, ahead of the logs, with that feature.
     await WaterChange.deleteMany({ tankId: tank._id, userId })
     await WaterTest.deleteMany({ tankId: tank._id, userId })
     await Tank.deleteOne({ _id: tank._id, userId })
-    // The S3 photo joins the cascade with that feature.
     return response.noContent()
   }
 }
