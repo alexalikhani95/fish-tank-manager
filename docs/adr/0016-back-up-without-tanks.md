@@ -19,3 +19,4 @@ Keeping `tanks` required was rejected because the nightly backup would fail for 
 
 - A User can delete every Tank without interrupting backups.
 - Accidental loss of all Tanks now passes the backup every night. Good copies expire after 30 days, so the loss must be noticed and restored within that time.
+- The archive-only recheck (`ARCHIVE=<file>`) no longer notices missing Tanks either: it has no dumped counts to compare against.
