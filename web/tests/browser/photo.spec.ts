@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { api, createTank, signIn } from "./helpers";
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { api, createTank, email, openInApp, password, signIn } from "./helpers";
 
 const s3 = "http://127.0.0.1:4180/**";
 
@@ -119,6 +119,31 @@ const fitsPhone = async (page: Page) =>
     ),
   ).toBe(true);
 
+const unreadable = {
+  name: "picture.heic",
+  mimeType: "image/heic",
+  buffer: Buffer.from("not a picture"),
+};
+
+/** Hold matching requests until released, then let `finish` answer them. */
+async function hold(
+  page: Page,
+  url: string,
+  method: string,
+  finish: (route: Route) => Promise<void>,
+) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(url, async (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    await gate;
+    await finish(route);
+  });
+  return release;
+}
+
 test("a Photo is re-encoded upright, shown, replaced and deleted", async ({
   page,
 }) => {
@@ -177,14 +202,9 @@ test("a Photo is re-encoded upright, shown, replaced and deleted", async ({
 
   // The old Photo stays until the new one is confirmed.
   const first = await stored(page, id);
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route("**/photo", async (route) => {
-    if (route.request().method() === "PUT") await gate;
-    await route.continue();
-  });
+  const release = await hold(page, "**/photo", "PUT", (route) =>
+    route.continue(),
+  );
   await input.setInputFiles(clear);
   await expect(page.getByText("Saving your Photo…")).toBeVisible();
   await expect(replace).toBeDisabled();
@@ -236,11 +256,7 @@ test("a failure at any step keeps the current Photo and can be retried", async (
   const kept = await stored(page, id);
   const writes = writesOf(page);
 
-  await input.setInputFiles({
-    name: "picture.heic",
-    mimeType: "image/heic",
-    buffer: Buffer.from("not a picture"),
-  });
+  await input.setInputFiles(unreadable);
   await expect(alert).toContainText("can’t be opened as a picture");
   await expect(alert).toBeFocused();
   await expect(retry).toHaveCount(0);
@@ -314,6 +330,169 @@ test("a failure at any step keeps the current Photo and can be retried", async (
   await expect(saved).toBeFocused();
   expect(writes).toEqual(["PUT"]);
   expect(await stored(page, id)).toEqual(replaced);
+});
+
+test("an upload outlives leaving its Tank: step, guard, failure and retry", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Slow Tank", 100);
+  const other = await createTank(page, "Other Tank", 100);
+  const red = await picture(page, "image/png", [40, 20], ["red", "red"]);
+  const blue = await picture(page, "image/png", [60, 20], ["blue", "blue"]);
+  const { add, replace, retry, input, saved, alert } = controls(page);
+  const heading = (name: string) => page.getByRole("heading", { name });
+  const visit = async (tankId: string, name: string) => {
+    await openInApp(page, `/tanks/${tankId}`);
+    await expect(heading(name)).toBeVisible();
+  };
+  await page.goto(`/tanks/${id}`);
+  await expect(add).toBeVisible();
+  const writes = writesOf(page);
+
+  let release = await hold(page, s3, "PUT", (route) => route.abort("failed"));
+  await input.setInputFiles(red);
+  const uploading = page.getByText("Uploading your Photo…");
+  await expect(uploading).toBeVisible();
+  await expect.poll(() => writes).toEqual(["POST", "S3 PUT"]);
+
+  // Another Tank is not affected.
+  await visit(other, "Other Tank");
+  await expect(add).toBeEnabled();
+  await expect(uploading).toHaveCount(0);
+
+  // Back while it is held: still shown, and no second upload can start.
+  await visit(id, "Slow Tank");
+  await expect(uploading).toBeVisible();
+  await expect(add).toBeDisabled();
+  await input.setInputFiles(blue);
+  await page.waitForTimeout(300); // long enough for a second upload to start
+  expect(writes).toEqual(["POST", "S3 PUT"]);
+  release();
+  await expect(alert).toHaveText("Your Photo was not saved. Please try again.");
+  await expect(alert).toBeFocused();
+  await page.unrouteAll();
+
+  // The confirm is recorded, but its reply is lost while the keeper is away.
+  writes.length = 0;
+  const keys: string[] = [];
+  release = await hold(page, "**/photo", "PUT", async (route) => {
+    keys.push(route.request().postDataJSON().key);
+    await route.fetch();
+    await route.abort("failed");
+  });
+  await retry.click();
+  await expect(page.getByText("Saving your Photo…")).toBeVisible();
+  await visit(other, "Other Tank");
+  const lost = page.waitForEvent("requestfailed");
+  release();
+  await lost;
+  await expect(alert).toHaveCount(0);
+  await page.unrouteAll();
+  await visit(id, "Slow Tank");
+  await expect(alert).toContainText("not confirmed as saved");
+  expect(writes).toEqual(["POST", "S3 PUT", "PUT"]);
+
+  writes.length = 0;
+  const confirm = page.waitForRequest((r) => r.method() === "PUT");
+  await retry.click();
+  expect([(await confirm).postDataJSON().key]).toEqual(keys);
+  await expect(saved).toBeFocused();
+  expect(writes).toEqual(["PUT"]);
+  expect((await stored(page, id)).width).toBe(40);
+
+  // An outcome already seen is not repeated.
+  await visit(other, "Other Tank");
+  await visit(id, "Slow Tank");
+  await expect(replace).toBeEnabled();
+  await expect(saved).toHaveCount(0);
+});
+
+test("signing out drops an upload before it is confirmed", async ({ page }) => {
+  await signIn(page);
+  const id = await createTank(page, "Signed Out Tank", 100);
+  const red = await picture(page, "image/png", [40, 20], ["red", "red"]);
+  await page.goto(`/tanks/${id}`);
+  const { add, input, alert } = controls(page);
+  await expect(add).toBeVisible();
+  const release = await hold(page, s3, "PUT", (route) => route.continue());
+  await input.setInputFiles(red);
+  const uploading = page.getByText("Uploading your Photo…");
+  await expect(uploading).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your Tanks" })).toBeVisible();
+  await openInApp(page, `/tanks/${id}`);
+  await expect(add).toBeEnabled();
+  await expect(uploading).toHaveCount(0);
+
+  const writes = writesOf(page);
+  const uploaded = page.waitForResponse(
+    (r) => r.url().includes(":4180/") && r.request().method() === "PUT",
+  );
+  release();
+  await uploaded;
+  await page.waitForTimeout(300); // long enough for a confirm to follow
+  expect(writes).toEqual([]);
+  await expect(add).toBeEnabled();
+  await expect(alert).toHaveCount(0);
+});
+
+test("an unreadable file keeps the retry of an upload whose confirm timed out", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Timeout Tank", 100);
+  const red = await picture(page, "image/png", [40, 20], ["red", "red"]);
+  await page.goto(`/tanks/${id}`);
+  const { retry, input, saved, alert } = controls(page);
+  const writes = writesOf(page);
+  // As CloudFront answers when the API is slow: recorded, but a 504.
+  const keys: string[] = [];
+  await page.route("**/photo", async (route) => {
+    if (route.request().method() !== "PUT") return route.fallback();
+    keys.push(route.request().postDataJSON().key);
+    await route.fetch();
+    await route.fulfill({ status: 504, body: "Gateway Timeout" });
+  });
+  await input.setInputFiles(red);
+  await expect(alert).toContainText("not confirmed as saved");
+  await page.unrouteAll();
+
+  writes.length = 0;
+  await input.setInputFiles(unreadable);
+  await expect(alert).toContainText("can’t be opened as a picture");
+  await expect(alert).toContainText("not confirmed as saved");
+  await expect(alert).toBeFocused();
+  expect(writes).toEqual([]);
+
+  const confirm = page.waitForRequest((r) => r.method() === "PUT");
+  await retry.click();
+  expect([(await confirm).postDataJSON().key]).toEqual(keys);
+  await expect(saved).toBeFocused();
+  expect(writes).toEqual(["PUT"]);
+});
+
+test("a saved Photo is shown even when the refresh after it fails", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Stale Tank", 100);
+  const red = await picture(page, "image/png", [40, 20], ["red", "red"]);
+  await page.goto(`/tanks/${id}`);
+  const { add, replace, remove, input, saved } = controls(page);
+  await expect(add).toBeVisible();
+  await page.route(`**/api/v1/tanks/${id}`, (route) =>
+    route.fulfill({ status: 500 }),
+  );
+  await input.setInputFiles(red);
+  await expect(saved).toBeFocused();
+  await loaded(page);
+  await expect(replace).toBeEnabled();
+  await expect(remove).toBeEnabled();
 });
 
 test("a deletion with a lost reply says so, and leaves the focus on Add", async ({
@@ -398,4 +577,98 @@ test("a Photo that fails to load is left out, after one refetch", async ({
   await page.goto(`/tanks/${id}`);
   await loaded(page);
   expect(reads).toBe(2);
+});
+
+test("a picture is tried again after the refetch even at the same URL", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Same URL Tank", 100);
+  const red = await picture(page, "image/png", [40, 20], ["red", "red"]);
+  await page.goto(`/tanks/${id}`);
+  const { input, saved } = controls(page);
+  await input.setInputFiles(red);
+  await expect(saved).toBeVisible();
+
+  // Links signed within the same second are identical.
+  const tank = await api(page, `tanks/${id}`);
+  let reads = 0;
+  await page.route(`**/api/v1/tanks/${id}`, (route) => {
+    reads++;
+    return route.fulfill({ json: tank });
+  });
+  let works: (request: number) => boolean = () => false;
+  let images = 0;
+  await page.route(s3, (route) =>
+    works(++images)
+      ? route.fulfill({ contentType: "image/png", body: red.buffer })
+      : route.abort("failed"),
+  );
+  await page.reload();
+  await expect(page.getByText("The Photo couldn’t be loaded.")).toBeVisible();
+  await expect.poll(() => images).toBe(2);
+  await page.waitForTimeout(500); // long enough for a loop to show
+  expect(images).toBe(2);
+  expect(reads).toBe(2);
+
+  reads = 0;
+  images = 0;
+  works = (request) => request > 1;
+  await page.reload();
+  await expect.poll(() => images).toBe(2);
+  await loaded(page);
+  expect(reads).toBe(2);
+});
+
+test("a picture that failed offline is tried again on reconnecting", async ({
+  page,
+  context,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Reconnect Tank", 100);
+  const red = await picture(page, "image/png", [40, 20], ["red", "red"]);
+  await page.goto(`/tanks/${id}`);
+  const { input, saved } = controls(page);
+  await input.setInputFiles(red);
+  await expect(saved).toBeVisible();
+
+  let reads = 0;
+  await page.route("**/api/v1/tanks", async (route) => {
+    const tanks = await (await route.fetch()).json();
+    reads++;
+    await route.fulfill({
+      json: tanks.map((tank: { photoUrl: string | null }) =>
+        tank.photoUrl
+          ? { ...tank, photoUrl: `${tank.photoUrl}&read=${reads}` }
+          : tank,
+      ),
+    });
+  });
+  let works = true;
+  await page.route(s3, (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    return works
+      ? route.fulfill({ contentType: "image/png", body: red.buffer })
+      : route.abort("failed");
+  });
+  await page.goto("/");
+  const card = page.getByRole("link", { name: /Reconnect Tank 100 L/ });
+  await expect(card.getByRole("img")).toBeVisible();
+  // The list is refreshed behind Tank detail, so its new URL was never loaded.
+  await card.click();
+  await input.setInputFiles(red);
+  await expect(saved).toBeVisible();
+  await expect.poll(() => reads).toBe(2);
+
+  works = false;
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("img")).toHaveCount(0);
+  expect(reads).toBe(2);
+
+  works = true;
+  await context.setOffline(false);
+  await expect(card.getByRole("img")).toBeVisible();
+  expect(reads).toBe(3);
 });

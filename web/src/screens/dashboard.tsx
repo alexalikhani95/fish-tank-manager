@@ -58,6 +58,7 @@ export function Dashboard() {
               >
                 <TankImage
                   tank={tank}
+                  readAt={tanks.dataUpdatedAt}
                   // Several may fail at once: they share one refetch.
                   refetch={() => void tanks.refetch({ cancelRefetch: false })}
                   className="mb-3 h-40 w-full rounded-md object-cover"

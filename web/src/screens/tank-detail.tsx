@@ -53,6 +53,7 @@ function TankDetail({ tankId }: { tankId: string }) {
       )}
       <TankPhoto
         tank={tank.data}
+        readAt={tank.dataUpdatedAt}
         refetch={() => void tank.refetch({ cancelRefetch: false })}
       />
       <dl className="mb-6 space-y-3">

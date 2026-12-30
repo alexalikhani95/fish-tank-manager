@@ -1,47 +1,54 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useMutation } from "@tanstack/react-query";
-import { refreshTankLogs, useOnline, type Tank } from "../client";
-import { savePhoto, UndecodableError, type PhotoUpload } from "../photo";
+import { useQuery } from "@tanstack/react-query";
+import { refreshTankLogs, session, useOnline, type Tank } from "../client";
+import { dismissPhotoOutcome, photoUploadQuery, savePhoto } from "../photo";
 import { DeleteDialog } from "./delete-dialog";
 import { DeletedMessage } from "./delete-log-entry";
 import { Button } from "./ui/button";
 
 /**
  * The Tank's Photo, or `fallback` when there is none or it fails to load. Its URL
- * expires, so a failure refetches the Tank once; a new URL is tried afresh.
+ * expires, so a failure refetches the Tank once, or when back online. Whatever
+ * is read next is tried afresh, even at the same URL.
  */
 export function TankImage({
   tank,
+  readAt,
   refetch,
   className,
   fallback,
 }: {
   tank: Tank;
+  /** When `tank` was last read, as the query's `dataUpdatedAt`. */
+  readAt: number;
   refetch: () => void;
   className: string;
   fallback?: ReactNode;
 }) {
-  const [failedUrl, setFailedUrl] = useState<string>();
-  // Until a picture loads again: a Photo that never loads must not refetch forever,
-  // as every refetch brings a new URL.
+  const [failedAt, setFailedAt] = useState<number>();
+  // Until a picture loads or the connection drops: a Photo that never loads must
+  // not refetch forever.
   const refetched = useRef(false);
-  const url = tank.photoUrl;
-  if (!url) return null;
-  if (url === failedUrl) return fallback;
+  const online = useOnline();
+  const failed = readAt === failedAt;
+  useEffect(() => {
+    if (!online) refetched.current = false;
+    else if (failed && !refetched.current) {
+      refetched.current = true;
+      refetch();
+    }
+  }, [online, failed, refetch]);
+  if (!tank.photoUrl) return null;
+  if (failed) return fallback;
   return (
     <img
-      src={url}
+      src={tank.photoUrl}
       alt={`Photo of ${tank.name}`}
       className={className}
       onLoad={() => {
         refetched.current = false;
       }}
-      onError={() => {
-        setFailedUrl(url);
-        if (refetched.current || !navigator.onLine) return;
-        refetched.current = true;
-        refetch();
-      }}
+      onError={() => setFailedAt(readAt)}
     />
   );
 }
@@ -49,85 +56,87 @@ export function TankImage({
 /** Shows the Tank's Photo, and adds, replaces or deletes it. */
 export function TankPhoto({
   tank,
+  readAt,
   refetch,
 }: {
   tank: Tank;
+  readAt: number;
   refetch: () => void;
 }) {
   const online = useOnline();
   const picker = useRef<HTMLInputElement>(null);
   const pick = useRef<HTMLButtonElement>(null);
-  const feedback = useRef<HTMLParagraphElement>(null);
-  const [step, setStep] = useState("");
+  const feedback = useRef<HTMLDivElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
-  // isPending renders too late to stop the second click of a double-click.
-  const sending = useRef(false);
-  const mutation = useMutation({
-    mutationFn: (upload: PhotoUpload) => savePhoto(tank._id, upload, setStep),
-    onSettled: async (_result, error) => {
-      // Nothing was sent, so nothing can have changed.
-      if (error instanceof UndecodableError) return;
-      await refreshTankLogs(tank._id);
-    },
-  });
+  const { data: upload = {} } = useQuery(photoUploadQuery(tank._id));
+  const pending = !!upload.step;
+  const unreadable = upload.outcome === "unreadable";
+  const failed = !pending && !!upload.jpeg;
+  const wasPending = useRef(pending);
   useEffect(() => {
-    if (mutation.isError || mutation.isSuccess) feedback.current?.focus();
-  }, [mutation.isError, mutation.isSuccess]);
-  const save = (upload: PhotoUpload) => {
-    if (sending.current) return;
-    sending.current = true;
+    if (wasPending.current && !pending) feedback.current?.focus();
+    wasPending.current = pending;
+  }, [pending]);
+  // Once seen, an outcome is not shown again on returning.
+  useEffect(() => () => dismissPhotoOutcome(tank._id), [tank._id]);
+  const save = (file?: File) => {
     setDeleted(false);
-    mutation.mutate(upload, {
-      onSettled: () => {
-        sending.current = false;
-      },
-    });
+    void savePhoto(tank._id, file);
   };
-  const undecodable = mutation.error instanceof UndecodableError;
-  const disabled = !online || mutation.isPending;
+  const disabled = !online || pending;
   return (
     <div className="mb-6 space-y-3">
       <TankImage
         tank={tank}
+        readAt={readAt}
         refetch={refetch}
         className="block max-h-96 max-w-full rounded-md"
         fallback={
           <p className="text-muted-foreground">The Photo couldn’t be loaded.</p>
         }
       />
-      {mutation.isPending && <p role="status">{step}</p>}
-      {mutation.isSuccess && (
-        <p
+      {pending && <p role="status">{upload.step}</p>}
+      {upload.outcome === "saved" && (
+        <div
           ref={feedback}
           tabIndex={-1}
           role="status"
           className="rounded-md bg-muted p-4"
         >
           Photo saved.
-        </p>
+        </div>
       )}
       {deleted && <DeletedMessage>Photo deleted.</DeletedMessage>}
-      {mutation.isError && (
+      {(unreadable || failed) && (
         <div className="rounded-md border border-destructive p-4">
-          <p
+          <div
             ref={feedback}
             tabIndex={-1}
             role="alert"
-            className="text-destructive"
+            className="space-y-3 text-destructive"
           >
-            {undecodable
-              ? "This file can’t be opened as a picture here. Choose a JPEG or PNG picture instead."
-              : mutation.variables.key
-                ? "Your Photo was not confirmed as saved. It may or may not have changed. Try again to finish."
-                : "Your Photo was not saved. Please try again."}
-          </p>
-          {!undecodable && (
+            {unreadable && (
+              <p>
+                This file can’t be opened as a picture here. Choose a JPEG or
+                PNG picture instead.
+              </p>
+            )}
+            {failed && (
+              <p>
+                {unreadable ? "Your earlier picture" : "Your Photo"}{" "}
+                {upload.key
+                  ? "was not confirmed as saved. It may or may not have changed. Try again to finish."
+                  : "was not saved. Please try again."}
+              </p>
+            )}
+          </div>
+          {failed && (
             <Button
               type="button"
               className="mt-3"
               disabled={disabled}
-              onClick={() => save(mutation.variables)}
+              onClick={() => save()}
             >
               Try again
             </Button>
@@ -144,7 +153,7 @@ export function TankPhoto({
           const file = event.target.files?.[0];
           // Otherwise picking the same file again would not count as a change.
           event.target.value = "";
-          if (file) save({ file });
+          if (file) save(file);
         }}
       />
       <div className="flex flex-wrap gap-3">
@@ -183,7 +192,10 @@ export function TankPhoto({
             setDeleting(false);
             setDeleted(true);
             // An earlier upload's message or retry no longer applies.
-            mutation.reset();
+            session.client.setQueryData(
+              photoUploadQuery(tank._id).queryKey,
+              {},
+            );
           }}
         >
           <p>This permanently removes the Photo of {tank.name}.</p>
