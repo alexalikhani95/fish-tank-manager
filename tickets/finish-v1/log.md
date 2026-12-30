@@ -19,3 +19,5 @@ note · Docker's disk filled with volumes left by the backup tests; removed 88 o
 02 fixes · sonnet · 61133
 03 review · opus · 123124
 VERDICT review-03 blockers=0 total=2 file=tickets/finish-v1/checks/review-03.md
+04 build · opus · 134879
+built 04 23b3b58

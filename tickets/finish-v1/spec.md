@@ -98,3 +98,5 @@ Merging this branch and deploying it, including the Terraform apply that creates
 - **`photoKey` leaks (05).** List, detail, create and update all return the whole Tank. Strip `photoKey` in one place. Delete the Photo object at the comment at the top of `destroy` in `tanks_controller.ts`.
 - **Create reply (06).** The create reply goes straight into the cache without `photoUrl` or last-log dates; treat them as possibly missing.
 - **Browser tests (all).** `api()` lives in `helpers.ts`. After navigating, avoid a bare `getByRole("status")`: loading text has that role too.
+- **Tank type (06).** `fish` and `plants` are required on the web `Tank` type and Tank detail reads `.length`: a mocked Tank reply in a browser test must include both arrays. Any new field in the Tank form goes through `same()` and into the exact-body test in `tank-edit.spec.ts`.
+- **Carried from review 03 (self-check).** The WaterChange and WaterTest log forms still open for a Tank whose delete committed but lost its reply, because cached data is tested before a 404. Tank detail already handles it.
