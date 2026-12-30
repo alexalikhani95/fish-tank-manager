@@ -15,6 +15,7 @@ import { AuthForm } from "./screens/auth-form";
 import { Dashboard } from "./screens/dashboard";
 import { LogWaterChangeRoute } from "./screens/log-water-change";
 import { LogWaterTestRoute } from "./screens/log-water-test";
+import { Settings } from "./screens/settings";
 import { Shell } from "./screens/shell";
 import { TankDetailRoute } from "./screens/tank-detail";
 import "./styles.css";
@@ -96,6 +97,7 @@ function App() {
           >
             <Route index element={<Dashboard />} />
             <Route path="tanks/new" element={<AddTank />} />
+            <Route path="settings" element={<Settings />} />
             <Route
               path="tanks/:tankId/water-test"
               element={<LogWaterTestRoute />}

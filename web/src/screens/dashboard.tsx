@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useOutletContext } from "react-router";
 import { session, type Tank } from "../client";
 import type { User } from "../session";
-import { formatDay } from "../day";
+import { formatDayAgo } from "../day";
 import { formatVolume } from "../volume";
 import { Title } from "../components/title";
 import { Unavailable } from "../components/unavailable";
@@ -42,12 +42,12 @@ export function Dashboard() {
                 <span>{formatVolume(tank.volumeLitres, user.volumeUnit)}</span>
                 <span className="text-sm text-muted-foreground">
                   {tank.lastWaterChangeAt
-                    ? `Last water change: ${formatDay(tank.lastWaterChangeAt)}`
+                    ? `Last water change: ${formatDayAgo(tank.lastWaterChangeAt)}`
                     : "No water changes yet."}
                 </span>
                 <span className="text-sm text-muted-foreground">
                   {tank.lastWaterTestAt
-                    ? `Last water test: ${formatDay(tank.lastWaterTestAt)}`
+                    ? `Last water test: ${formatDayAgo(tank.lastWaterTestAt)}`
                     : "No water tests yet."}
                 </span>
               </Link>

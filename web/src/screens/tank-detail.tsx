@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useLocation, useOutletContext, useParams } from "react-router";
 import { tankQuery } from "../client";
 import type { User } from "../session";
-import { formatDay } from "../day";
+import { formatDayAgo } from "../day";
 import { WaterTestLog } from "./water-test-log";
 import { formatVolume } from "../volume";
 import { TankError } from "../components/tank-error";
@@ -51,13 +51,15 @@ function TankDetail({ tankId }: { tankId: string }) {
         </div>
         <div>
           <dt className="text-sm text-muted-foreground">Last water change</dt>
-          <dd className="m-0 text-lg">{last ? formatDay(last) : "None yet"}</dd>
+          <dd className="m-0 text-lg">
+            {last ? formatDayAgo(last) : "None yet"}
+          </dd>
         </div>
         <div>
           <dt className="text-sm text-muted-foreground">Last water test</dt>
           <dd className="m-0 text-lg">
             {tank.data.lastWaterTestAt
-              ? formatDay(tank.data.lastWaterTestAt)
+              ? formatDayAgo(tank.data.lastWaterTestAt)
               : "None yet"}
           </dd>
         </div>
@@ -79,7 +81,7 @@ function TankDetail({ tankId }: { tankId: string }) {
         </Link>
       </p>
       <h2 className="mb-2 text-xl font-semibold">Water changes</h2>
-      <WaterChangeLog tankId={tankId} />
+      <WaterChangeLog tankId={tankId} volumeLitres={tank.data.volumeLitres} />
       <h2 className="mt-8 mb-2 text-xl font-semibold">Water tests</h2>
       <WaterTestLog tankId={tankId} />
     </section>

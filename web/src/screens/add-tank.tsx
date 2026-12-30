@@ -17,10 +17,12 @@ export function AddTank() {
   const [volume, setVolume] = useState("");
   const [checked, setChecked] = useState(false);
   const feedback = useRef<HTMLDivElement>(null);
-  const unit = volumeLabels[user.volumeUnit];
-  // The amount is in the User's volumeUnit; full-precision litres are stored, only display rounds.
+  // Typed numbers keep their unit if the preference changes meanwhile.
+  const [volumeUnit] = useState(user.volumeUnit);
+  const unit = volumeLabels[volumeUnit];
+  // The amount is in the form's volumeUnit; full-precision litres are stored, only display rounds.
   const amount = Number(volume); // "" is 0, so it fails the same check.
-  const litres = toLitres(amount, user.volumeUnit);
+  const litres = toLitres(amount, volumeUnit);
   const mutation = useMutation({
     mutationFn: () =>
       session.request<Tank>("tanks", {

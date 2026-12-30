@@ -14,6 +14,9 @@ export function Shell({ user }: { user: User }) {
         className="mb-8 flex flex-wrap items-center gap-x-5 gap-y-2"
       >
         <Link to="/">Dashboard</Link>
+        <Link to="/settings" className="inline-flex min-h-11 items-center">
+          Settings
+        </Link>
         <Button
           onClick={() => logout.mutate()}
           disabled={!online || logout.isPending}

@@ -12,12 +12,12 @@ The Settings screen and the two missing display details, following the [spec](..
 
 ## Acceptance criteria
 
-- [ ] Every point for this ticket in the spec's "Settled at spec check" is met and tested where testable.
-- [ ] `/settings` is reachable from the signed-in navigation, shows the stored units and saves both. After a save, Dashboard, Tank detail, both logs, the Trend and new forms use the new units without a reload; stored values are unchanged.
-- [ ] Save is disabled when unchanged, offline or pending. Failed and unconfirmed saves keep the choice and say so; a double submit sends one request.
-- [ ] Dashboard and Tank detail show the date with "today", "yesterday" or "N days ago"; future dates show the date alone. Unit tests cover month, year and clock-change boundaries.
-- [ ] Each WaterChange row and its delete confirmation show the amount replaced in the User's unit, with the rounding in the spec.
-- [ ] Living design updated.
+- [x] Every point for this ticket in the spec's "Settled at spec check" is met and tested where testable.
+- [x] `/settings` is reachable from the signed-in navigation, shows the stored units and saves both. After a save, Dashboard, Tank detail, both logs, the Trend and new forms use the new units without a reload; stored values are unchanged.
+- [x] Save is disabled when unchanged, offline or pending. Failed and unconfirmed saves keep the choice and say so; a double submit sends one request.
+- [x] Dashboard and Tank detail show the date with "today", "yesterday" or "N days ago"; future dates show the date alone. Unit tests cover month, year and clock-change boundaries.
+- [x] Each WaterChange row and its delete confirmation show the amount replaced in the User's unit, with the rounding in the spec.
+- [x] Living design updated.
 
 ## Comments
 
