@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTank, openInApp, signIn } from "./helpers";
+import { createTank, openInApp, signIn, fits } from "./helpers";
 
 test("WaterChange form: field errors, offline-disabled save, unconfirmed save, same-day order and separate logs", async ({
   page,
@@ -153,11 +153,7 @@ test("WaterChange form: field errors, offline-disabled save, unconfirmed save, s
   await expect(page).toHaveURL(new RegExp(`${shrimpPath}/water-change$`));
   await expect(page.getByText("Shrimp Tank", { exact: true })).toBeVisible();
   await expect(percent).toHaveValue("");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
+  expect(await fits(page)).toBe(true);
   expect(posts).toBe(4);
 });
 
@@ -516,9 +512,11 @@ test("logging against a Tank removed elsewhere does not blame a WaterChange", as
     await fetch(`/api/v1/tanks/${tankId}`, { method: "DELETE" });
   }, tankId);
   await page.getByRole("button", { name: "Save water change" }).click();
-  await expect(page.getByRole("alert")).toContainText(
-    "Your water change was not confirmed as saved",
-  );
+  // The open form gives way: nothing typed into it can be saved any more.
+  await expect(
+    page.getByRole("heading", { name: "Tank not found" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Percentage replaced (%)")).toHaveCount(0);
 });
 
 /** Create a WaterChange through the real API and return its id. */

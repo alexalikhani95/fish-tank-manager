@@ -84,5 +84,11 @@ for f in /index.html /sw.js; do
   [[ $CC == *no-cache* ]] || fail "$f: cache-control is '$CC', want no-cache"
 done
 
+# The browser may PUT Photos from this origin (a preflight carries no credentials and stores nothing).
+PHOTOS=$($TF output -raw photos_bucket)
+curl -fsS -o /dev/null --retry 5 --retry-all-errors --retry-delay 3 -X OPTIONS \
+  -H "Origin: $BASE" -H "Access-Control-Request-Method: PUT" -H "Access-Control-Request-Headers: content-type" \
+  "https://$PHOTOS.s3.eu-west-2.amazonaws.com/tanks/smoke" || fail "photos: preflight from $BASE refused"
+
 # 7. Done.
 echo "✓ deployed $TAG: $BASE"

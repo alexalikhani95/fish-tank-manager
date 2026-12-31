@@ -1,4 +1,4 @@
-import { ApiError } from "../session";
+import { isGone } from "../session";
 import { Title } from "./title";
 import { Unavailable } from "./unavailable";
 
@@ -10,7 +10,7 @@ export function TankError({
   error: Error;
   retry: () => void;
 }) {
-  return error instanceof ApiError && error.status === 404 ? (
+  return isGone(error) ? (
     <section>
       <Title>Tank not found</Title>
       <p>This Tank doesn’t exist or isn’t yours.</p>

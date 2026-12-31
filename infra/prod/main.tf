@@ -75,6 +75,20 @@ resource "aws_iam_role_policy" "api_logs" {
   })
 }
 
+# Photos: put, read and delete objects under tanks/ only. No ListBucket, so S3 answers 403, not
+# 404, for a missing key; the API expects that.
+resource "aws_iam_role_policy" "api_photos" {
+  role = aws_iam_role.api.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
+      Resource = "${aws_s3_bucket.photos.arn}/tanks/*"
+    }]
+  })
+}
+
 resource "aws_lambda_function" "api" {
   function_name = "fishtank-api"
   role          = aws_iam_role.api.arn
@@ -94,10 +108,11 @@ resource "aws_lambda_function" "api" {
       TZ                           = "UTC"
       AWS_LWA_READINESS_CHECK_PATH = "/api/v1/health"
       APP_URL                      = "https://localhost" # required by start/env.ts, unused; the real URL would be a cycle
+      PHOTOS_BUCKET                = aws_s3_bucket.photos.bucket
     }, { for k, p in data.aws_ssm_parameter.secret : k => p.value })
   }
 
-  depends_on = [aws_cloudwatch_log_group.api, aws_iam_role_policy.api_logs]
+  depends_on = [aws_cloudwatch_log_group.api, aws_iam_role_policy.api_logs, aws_iam_role_policy.api_photos]
 }
 
 # Auth NONE (ADR-0012). The provider adds lambda:InvokeFunctionUrl and lambda:InvokeFunction
@@ -251,6 +266,40 @@ resource "aws_cloudfront_distribution" "app" {
   }
 }
 
+# Photos: private, reached by the browser only through the API's presigned URLs. No versioning, so
+# a removed Photo is gone. No force_destroy: Terraform cannot delete the bucket while it holds any.
+resource "aws_s3_bucket" "photos" {
+  bucket = "fishtank-photos-107014414355"
+}
+
+resource "aws_s3_bucket_public_access_block" "photos" {
+  bucket                  = aws_s3_bucket.photos.id
+  block_public_acls       = true
+  ignore_public_acls      = true
+  block_public_policy     = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "photos" {
+  bucket = aws_s3_bucket.photos.id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+# Uploads only: an <img> needs no CORS. Its own resource because the origin comes from the
+# distribution, which depends on the Lambda, which needs the bucket name.
+resource "aws_s3_bucket_cors_configuration" "photos" {
+  bucket = aws_s3_bucket.photos.id
+  cors_rule {
+    allowed_methods = ["PUT"]
+    allowed_headers = ["content-type"]
+    allowed_origins = ["https://${aws_cloudfront_distribution.app.domain_name}"] # no trailing slash
+  }
+}
+
 # Nightly backup (ADR-0013): private bucket, copies expire after 30 days. No versioning (spec).
 resource "aws_s3_bucket" "backups" {
   bucket = "fishtank-backups-107014414355"
@@ -354,6 +403,10 @@ output "distribution_id" {
 
 output "pwa_bucket" {
   value = aws_s3_bucket.pwa.bucket
+}
+
+output "photos_bucket" {
+  value = aws_s3_bucket.photos.bucket
 }
 
 output "ecr_repository_url" {

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { email, password } from "./helpers";
+import { email, password, fits } from "./helpers";
 
 test("empty install: signup → Tank → logout → login → WaterChange → reload, with the unchanged Secure cookie", async ({
   page,
@@ -158,11 +158,7 @@ test("empty install: signup → Tank → logout → login → WaterChange → re
     "Last water change: 1 Nov 2026",
   );
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true);
+  expect(await fits(page)).toBe(true);
   await page.route("**/api/v1/auth/logout", (route) =>
     route.fulfill({ status: 503 }),
   );

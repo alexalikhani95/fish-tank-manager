@@ -13,8 +13,8 @@
 # Works on macOS's bash 3.2: no associative arrays.
 set -euo pipefail
 
-# Logs may be empty or absent; every collection present must still restore whole (ADR-0015).
-REQUIRED="users tanks"
+# Tanks and logs may be empty or absent; every collection present must still restore whole (ADR-0016).
+REQUIRED="users"
 
 fail() {
   echo "✗ backup: $*" >&2
@@ -84,7 +84,7 @@ fi
 TMP=$(mktemp -d)
 C=
 cleanup() {
-  if [ -n "$C" ]; then docker rm -f "$C" >/dev/null 2>&1 || true; fi
+  if [ -n "$C" ]; then docker rm -f -v "$C" >/dev/null 2>&1 || true; fi
   rm -rf "$TMP"
 }
 trap cleanup EXIT

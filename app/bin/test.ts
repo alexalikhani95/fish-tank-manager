@@ -15,6 +15,10 @@ process.env.NODE_ENV = 'test'
 import 'reflect-metadata'
 import { Ignitor, prettyPrintError } from '@adonisjs/core/ignitor'
 import { configure, processCLIArgs, run } from '@japa/runner'
+import { s3StandInEnv } from '../tests/helpers/s3_stand_in.js'
+
+// Before anything reads the environment: tests never see real AWS credentials.
+Object.assign(process.env, s3StandInEnv)
 
 /**
  * URL to the application root. AdonisJS need it to resolve

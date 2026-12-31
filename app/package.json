@@ -58,6 +58,8 @@
   "dependencies": {
     "@adonisjs/core": "^7.5.2",
     "@adonisjs/cors": "^3.0.0",
+    "@aws-sdk/client-s3": "^3.1199.0",
+    "@aws-sdk/s3-request-presigner": "^3.1199.0",
     "@japa/api-client": "^3.2.1",
     "jose": "^6.2.14",
     "mongoose": "^9.11.1",

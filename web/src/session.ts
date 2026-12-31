@@ -15,6 +15,10 @@ export class ApiError extends Error {
   }
 }
 
+/** The API no longer has it, or never did. */
+export const isGone = (error: unknown) =>
+  error instanceof ApiError && error.status === 404;
+
 export function createSession() {
   const client = new QueryClient({
     defaultOptions: {

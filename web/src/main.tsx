@@ -10,13 +10,14 @@ import {
 } from "react-router";
 import { session, useOnline } from "./client";
 import { Button } from "./components/ui/button";
-import { AddTank } from "./screens/add-tank";
 import { AuthForm } from "./screens/auth-form";
 import { Dashboard } from "./screens/dashboard";
 import { LogWaterChangeRoute } from "./screens/log-water-change";
 import { LogWaterTestRoute } from "./screens/log-water-test";
+import { Settings } from "./screens/settings";
 import { Shell } from "./screens/shell";
 import { TankDetailRoute } from "./screens/tank-detail";
+import { EditTankRoute, TankForm } from "./screens/tank-form";
 import "./styles.css";
 
 function App() {
@@ -95,7 +96,9 @@ function App() {
             }
           >
             <Route index element={<Dashboard />} />
-            <Route path="tanks/new" element={<AddTank />} />
+            <Route path="tanks/new" element={<TankForm />} />
+            <Route path="tanks/:tankId/edit" element={<EditTankRoute />} />
+            <Route path="settings" element={<Settings />} />
             <Route
               path="tanks/:tankId/water-test"
               element={<LogWaterTestRoute />}

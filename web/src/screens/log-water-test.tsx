@@ -16,7 +16,7 @@ import {
   useOnline,
   type WaterTest,
 } from "../client";
-import { ApiError, type User } from "../session";
+import { ApiError, isGone, type User } from "../session";
 import { localToday } from "../day";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
 import { temperatureText, toCelsius } from "../temperature";
@@ -47,7 +47,9 @@ function LogWaterTest({
   entryId: string | null;
 }) {
   const tank = useQuery(tankQuery(tankId));
-  if (tank.data)
+  // An open form survives a failed refetch, unless the Tank has since been deleted.
+  const gone = isGone(tank.error);
+  if (tank.data && !gone)
     return entryId !== null ? (
       <EditLogEntry
         tankId={tankId}
@@ -171,7 +173,7 @@ function WaterTestForm({
     if (mutation.isError) feedback.current?.focus();
   }, [mutation.isError]);
   const error = mutation.error;
-  const gone = !!original && error instanceof ApiError && error.status === 404;
+  const gone = !!original && isGone(error);
   const serverErrors =
     error instanceof ApiError && error.status === 400 ? error.errors : [];
   const fieldError = (field: string, local: string | false) =>

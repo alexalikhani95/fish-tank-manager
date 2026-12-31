@@ -21,12 +21,12 @@ _Living document._ Components, boundaries, core flows, cross-cutting rules. Reco
                                  S3 backup bucket (30-day copies)
 ```
 
-| Component           | Role                                                                                                                                | Talks to            |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| **PWA** (`web/`)    | Mobile-first React app; installable via Add to Home Screen. The browser holds the httpOnly auth cookie. Converts units at the edge. | API, S3 (presigned) |
-| **API** (`app/`)    | AdonisJS without Lucid (ADR-0003). Auth, ownership checks, all CRUD, presigned URL issuing.                                         | MongoDB, S3 (sign)  |
-| **MongoDB** (Atlas) | The only database (ADR-0002) — users, tanks, water changes, water tests.                                                            | —                   |
-| **S3 photos**       | One object per tank. Private; every read is a short-lived presigned GET.                                                            | —                   |
+| Component           | Role                                                                                                                                | Talks to                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------- |
+| **PWA** (`web/`)    | Mobile-first React app; installable via Add to Home Screen. The browser holds the httpOnly auth cookie. Converts units at the edge. | API, S3 (presigned)               |
+| **API** (`app/`)    | AdonisJS without Lucid (ADR-0003). Auth, ownership checks, all CRUD, presigned URL issuing.                                         | MongoDB, S3 (sign, check, delete) |
+| **MongoDB** (Atlas) | The only database (ADR-0002) — users, tanks, water changes, water tests.                                                            | —                                 |
+| **S3 photos**       | One object per tank. Private; every read is a short-lived presigned GET.                                                            | —                                 |
 
 No worker, queue, cache, or email service in v1. Stack choices and reasons: `PLAN.md` → Tech Stack; reversals get an ADR.
 
@@ -52,8 +52,8 @@ No worker, queue, cache, or email service in v1. Stack choices and reasons: `PLA
 1. The client re-encodes the picked image to JPEG at max 1600px (`lld.md` → Photo pipeline), so only JPEG bytes ever reach S3.
 2. `POST /tanks/:tankId/photo` `{ contentType, size }` → validated → `{ uploadUrl, key }` (presigned PUT, 5-minute TTL).
 3. Client PUTs the bytes straight to S3.
-4. `PUT /tanks/:tankId/photo` `{ key }` → API `HEAD`s the object to confirm it exists, stores `photoKey`, deletes the previous object if any.
-5. Tank reads return `photoUrl` — a presigned GET, 1-hour TTL, generated per response.
+4. `PUT /tanks/:tankId/photo` `{ key }` → API checks that the upload arrived and makes it the Tank's Photo, replacing any previous one (rules: `lld.md` → Photo storage).
+5. Tank reads return `photoUrl` — a presigned GET lasting up to 1 hour, generated per response. The object key itself never leaves the API in a Tank.
 
 **Log a water change**
 
@@ -69,7 +69,7 @@ No worker, queue, cache, or email service in v1. Stack choices and reasons: `PLA
 
 **Delete a tank**
 
-One service call: delete its WaterChanges, its WaterTests and its S3 object, then the Tank. Not transactional (Mongo M0 is a replica set so multi-document transactions are available, but a half-deleted tank's orphan documents are invisible — every read is scoped by `tankId` under a Tank that no longer exists — so a transaction buys nothing here).
+One service call deletes the Tank, its logs and its Photo (order and failures: `lld.md` → Cascade delete). Not transactional (Mongo M0 is a replica set so multi-document transactions are available, but a half-deleted tank's orphan documents are invisible — every read is scoped by `tankId` under a Tank that no longer exists — so a transaction buys nothing here).
 
 ## Cross-cutting
 

@@ -1,13 +1,22 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router";
+import { Link, useOutletContext } from "react-router";
 import { waterChangesQuery, type WaterChange } from "../client";
+import type { User } from "../session";
 import { formatDay } from "../day";
+import { formatAmount } from "../volume";
 import { Unavailable } from "../components/unavailable";
 import { DeletedMessage, DeleteLogEntry } from "../components/delete-log-entry";
 import { Button } from "../components/ui/button";
 
-export function WaterChangeLog({ tankId }: { tankId: string }) {
+export function WaterChangeLog({
+  tankId,
+  volumeLitres,
+}: {
+  tankId: string;
+  volumeLitres: number;
+}) {
+  const user = useOutletContext<User>();
   const log = useQuery(waterChangesQuery(tankId));
   const [selected, setSelected] = useState<WaterChange | null>(null);
   const [message, setMessage] = useState("");
@@ -17,6 +26,9 @@ export function WaterChangeLog({ tankId }: { tankId: string }) {
       <Unavailable what="the water changes" retry={() => void log.refetch()} />
     );
   }
+  // Derived from the Tank's current Volume, never stored.
+  const replaced = ({ percent }: WaterChange) =>
+    `${percent}% replaced (${formatAmount((volumeLitres * percent) / 100, user.volumeUnit)})`;
   return (
     <>
       {message && <DeletedMessage>{message}</DeletedMessage>}
@@ -36,7 +48,7 @@ export function WaterChangeLog({ tankId }: { tankId: string }) {
               >
                 <p className="flex flex-wrap justify-between gap-x-4">
                   <span className="font-semibold">{formatDay(change.at)}</span>
-                  <span>{change.percent}% replaced</span>
+                  <span>{replaced(change)}</span>
                 </p>
                 {change.note && (
                   <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
@@ -79,7 +91,7 @@ export function WaterChangeLog({ tankId }: { tankId: string }) {
           }}
         >
           <p>
-            {formatDay(selected.at)} — {selected.percent}% replaced
+            {formatDay(selected.at)} — {replaced(selected)}
           </p>
           {selected.note && <p>{selected.note}</p>}
         </DeleteLogEntry>

@@ -1,4 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import {
+  s3StandInEnv,
+  s3StandInUrl,
+} from "../app/tests/helpers/s3_stand_in.ts";
 
 const mongoUrl =
   process.env.MONGO_BROWSER_URL ?? "mongodb://127.0.0.1:27017/fishtank_browser";
@@ -27,6 +31,11 @@ export default defineConfig({
   ],
   webServer: [
     {
+      command: "node ../app/tests/helpers/s3_stand_in.ts",
+      url: s3StandInUrl,
+      reuseExistingServer: false,
+    },
+    {
       command: "cd ../app && node --import=@poppinss/ts-exec bin/server.ts",
       url: "http://127.0.0.1:3334/api/v1/health",
       reuseExistingServer: false,
@@ -40,6 +49,8 @@ export default defineConfig({
         APP_URL: "http://127.0.0.1:3334",
         JWT_SECRET: "browser-only-disposable-jwt-secret-32-chars",
         MONGO_URL: mongoUrl,
+        // Photos go to the stand-in, never to the developer's own AWS account.
+        ...s3StandInEnv,
       },
     },
     {

@@ -57,3 +57,35 @@ export function openInApp(page: Page, path: string) {
     dispatchEvent(new PopStateEvent("popstate"));
   }, path);
 }
+
+/** Call the real API from the page and return the JSON reply. */
+export function api(page: Page, path: string, method = "GET", body?: object) {
+  return page.evaluate(
+    async ({ path, method, body }) => {
+      const response = await fetch(`/api/v1/${path}`, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body && JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(`${method} ${path} ${response.status}`);
+      return response.status === 204 ? undefined : response.json();
+    },
+    { path, method, body },
+  );
+}
+
+/** Nothing on the page overflows the screen sideways. */
+export const fits = (page: Page) =>
+  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+
+/** Return to the app after its queries went stale, and wait for the refetch. */
+export async function refocus(page: Page, path: string) {
+  const refetched = page.waitForResponse((response) =>
+    response.url().endsWith(path),
+  );
+  await page.clock.fastForward(31_000);
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+  );
+  await (await refetched).finished();
+}
