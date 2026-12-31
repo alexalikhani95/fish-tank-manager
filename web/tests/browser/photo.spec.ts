@@ -519,6 +519,13 @@ test("a deletion with a lost reply says so, and leaves the focus on Add", async 
   await expect(add).toBeFocused();
 });
 
+/**
+ * The list with one Tank. Each failed Photo refetches the list, so the Photos of
+ * earlier tests would add reads to a test that counts them.
+ */
+const only = (tanks: { _id: string; photoUrl: string | null }[], id: string) =>
+  tanks.filter((tank) => tank._id === id);
+
 test("a Photo that fails to load is left out, after one refetch", async ({
   page,
 }) => {
@@ -540,7 +547,7 @@ test("a Photo that fails to load is left out, after one refetch", async ({
     const reply = await (await route.fetch()).json();
     reads++;
     await route.fulfill({
-      json: Array.isArray(reply) ? reply.map(count) : count(reply),
+      json: Array.isArray(reply) ? only(reply, id).map(count) : count(reply),
     });
   });
   // Which image requests get a picture; the rest fail.
@@ -638,7 +645,7 @@ test("a picture that failed offline is tried again on reconnecting", async ({
     const tanks = await (await route.fetch()).json();
     reads++;
     await route.fulfill({
-      json: tanks.map((tank: { photoUrl: string | null }) =>
+      json: only(tanks, id).map((tank) =>
         tank.photoUrl
           ? { ...tank, photoUrl: `${tank.photoUrl}&read=${reads}` }
           : tank,
@@ -699,9 +706,11 @@ test("a failed refetch for a picture keeps the loaded list", async ({
   await expect(saved).toBeVisible();
 
   let reads = 0;
-  await page.route("**/api/v1/tanks", (route) =>
-    ++reads === 1 ? route.fallback() : route.fulfill({ status: 500 }),
-  );
+  await page.route("**/api/v1/tanks", async (route) => {
+    if (++reads > 1) return route.fulfill({ status: 500 });
+    const tanks = await (await route.fetch()).json();
+    await route.fulfill({ json: only(tanks, id) });
+  });
   await page.route(s3, (route) => route.abort("failed"));
   await page.goto("/");
   const card = page.getByRole("link", { name: /Weak Signal Tank 100 L/ });
