@@ -9,19 +9,19 @@
 | Environment | State       | URL                                   | Deployed SHA | Last verified |
 | ----------- | ----------- | ------------------------------------- | ------------ | ------------- |
 | staging     | not created | —                                     | —            | —             |
-| prod        | deployed    | https://d2xxyedlkkg5qo.cloudfront.net | `f3ee3e2`    | 2026-12-29    |
+| prod        | deployed    | https://d2xxyedlkkg5qo.cloudfront.net | `06dcafe`    | 2026-12-31    |
 
 ## Infrastructure
 
-| Resource           | State       | Notes                                                                                    | Last verified |
-| ------------------ | ----------- | ---------------------------------------------------------------------------------------- | ------------- |
-| GitHub repo        | created     | `alexalikhani95/fish-tank-manager`, public                                               | 2026-10-18    |
-| Prod: CloudFront   | created     | distribution `E3I8A4K1FKGUHF`, serves the PWA and proxies `/api/*`; URL in Environments  | 2026-11-16    |
-| Prod: PWA bucket   | created     | `fishtank-pwa-107014414355`, private, region `eu-west-2`                                 | 2026-11-16    |
-| Prod: Lambda       | created     | `fishtank-api`, arm64 image from ECR `fishtank-api`                                      | 2026-11-16    |
-| Prod: Photo bucket | not created | `fishtank-photos-107014414355` is in Terraform; the first deploy of finish-v1 creates it | 2026-12-30    |
-| Prod: Atlas        | created     | M0 in AWS `eu-west-2`, project `fish-tank-manager`, database `fishtank_prod`             | 2026-11-16    |
-| Prod: secrets      | created     | SSM `SecureString` under `/fishtank/prod/*`                                              | 2026-11-16    |
+| Resource           | State   | Notes                                                                                   | Last verified |
+| ------------------ | ------- | --------------------------------------------------------------------------------------- | ------------- |
+| GitHub repo        | created | `alexalikhani95/fish-tank-manager`, public                                              | 2026-10-18    |
+| Prod: CloudFront   | created | distribution `E3I8A4K1FKGUHF`, serves the PWA and proxies `/api/*`; URL in Environments | 2026-11-16    |
+| Prod: PWA bucket   | created | `fishtank-pwa-107014414355`, private, region `eu-west-2`                                | 2026-11-16    |
+| Prod: Lambda       | created | `fishtank-api`, arm64 image from ECR `fishtank-api`                                     | 2026-11-16    |
+| Prod: Photo bucket | created | `fishtank-photos-107014414355`, private, region `eu-west-2`; not in the nightly backup  | 2026-12-31    |
+| Prod: Atlas        | created | M0 in AWS `eu-west-2`, project `fish-tank-manager`, database `fishtank_prod`            | 2026-11-16    |
+| Prod: secrets      | created | SSM `SecureString` under `/fishtank/prod/*`                                             | 2026-11-16    |
 
 ## Application
 
@@ -34,16 +34,17 @@
 
 ## Prod verification
 
-| Check               | State                                                                                                                                                                                                                                                                                                | Last verified |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
-| Deploy of `ef55ea4` | `npm run deploy` from the laptop; full smoke check passed                                                                                                                                                                                                                                            | 2026-11-16    |
-| Sign-up closed      | the keeper signed up; `POST /api/v1/auth/register` returns 403 "Sign-up is closed"                                                                                                                                                                                                                   | 2026-11-18    |
-| Keeper on the phone | installed the PWA, added a Tank, logged a WaterChange, cold-opened and saw it                                                                                                                                                                                                                        | 2026-11-18    |
-| Deploy of `5c1cf41` | `npm run deploy` from `main` after PR #12 merged; full smoke check passed                                                                                                                                                                                                                            | 2026-11-18    |
-| Deploy of `7372873` | `npm run deploy` from `main` after PR #19 merged; full smoke check passed. Lambda image tag matched the deployed SHA and the served PWA bundle matched the local build byte for byte.                                                                                                                | 2026-12-29    |
-| Deploy of `f3ee3e2` | `npm run deploy` after PR #21 merged (log corrections); smoke check passed                                                                                                                                                                                                                           | 2026-12-29    |
-| Rollback drill      | not done                                                                                                                                                                                                                                                                                             | —             |
-| Backups             | nightly GitHub Actions job (03:17 UTC) to `fishtank-backups-107014414355`, 30-day lifecycle; run 47517112773 passed, one object written; role limits proven by IAM simulation. Scheduled run 52505955018 passed at `3e01fa5`, which predates ADR-0015: no run under that policy has been checked yet | 2026-12-29    |
+| Check               | State                                                                                                                                                                                                                                                                                                         | Last verified |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Deploy of `ef55ea4` | `npm run deploy` from the laptop; full smoke check passed                                                                                                                                                                                                                                                     | 2026-11-16    |
+| Sign-up closed      | the keeper signed up; `POST /api/v1/auth/register` returns 403 "Sign-up is closed"                                                                                                                                                                                                                            | 2026-11-18    |
+| Keeper on the phone | installed the PWA, added a Tank, logged a WaterChange, cold-opened and saw it                                                                                                                                                                                                                                 | 2026-11-18    |
+| Deploy of `5c1cf41` | `npm run deploy` from `main` after PR #12 merged; full smoke check passed                                                                                                                                                                                                                                     | 2026-11-18    |
+| Deploy of `7372873` | `npm run deploy` from `main` after PR #19 merged; full smoke check passed. Lambda image tag matched the deployed SHA and the served PWA bundle matched the local build byte for byte.                                                                                                                         | 2026-12-29    |
+| Deploy of `f3ee3e2` | `npm run deploy` after PR #21 merged (log corrections); smoke check passed                                                                                                                                                                                                                                    | 2026-12-29    |
+| Deploy of `06dcafe` | `npm run deploy` from `main` after PR #23 merged (finish-v1); 5 resources added, 1 changed, 0 destroyed; full smoke check passed, including the Photo upload preflight. Lambda image tag matched the SHA and the served JavaScript bundle matched the local build byte for byte. No Photo stored in prod yet. | 2026-12-31    |
+| Rollback drill      | not done                                                                                                                                                                                                                                                                                                      | —             |
+| Backups             | nightly GitHub Actions job (03:17 UTC) to `fishtank-backups-107014414355`, 30-day lifecycle; run 47517112773 passed, one object written; role limits proven by IAM simulation. Scheduled run 52733635537 passed at `7002666`, the first checked under ADR-0015; none has run under ADR-0016 yet               | 2026-12-31    |
 
 ## First phone flow — local branch verification
 
@@ -81,7 +82,7 @@
 
 ## Finish v1
 
-Implemented, reviewed and tested in PR #23. Merged, not deployed yet.
+Implemented, reviewed and tested in PR #23. Deployed in `06dcafe`.
 
 | Area                         | State                                                                                                                                                                                                                      | Last verified |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -89,6 +90,6 @@ Implemented, reviewed and tested in PR #23. Merged, not deployed yet.
 | Backups without Tanks        | `tanks` may be empty or absent; `users` stays required (ADR-0016). Tested with disposable databases only.                                                                                                                  | 2026-12-30    |
 | Tank edit and delete         | One form creates and edits, with brand and model; a confirmed delete takes the logs and Photo too.                                                                                                                         | 2026-12-30    |
 | Fish and Plants              | Rows on the Tank form, shown on Tank detail.                                                                                                                                                                               | 2026-12-30    |
-| Photo                        | Storage routes and screens: add, replace, delete, shown on Tank detail and the Dashboard. Tested against the S3 stand-in, never real S3: the prod bucket does not exist yet.                                               | 2026-12-30    |
+| Photo                        | Storage routes and screens: add, replace, delete, shown on Tank detail and the Dashboard. Tested against the S3 stand-in, never real S3.                                                                                   | 2026-12-30    |
 | Local checks                 | Node 24.11.1/macOS arm64, isolated Docker MongoDB 8 on loopback 27039. Format, lint, typecheck, 124 API tests, 18 frontend tests, frontend production build, 55 Chromium checks, 32 script tests and the status gate pass. | 2026-12-30    |
-| Release / device             | Deploy (which creates the Photo bucket) and the keeper’s phone check, including a HEIC picture, are all still to do.                                                                                                       | 2026-12-30    |
+| Release / device             | Deployed; see Prod verification. The keeper’s phone check, including a HEIC picture, is pending.                                                                                                                           | 2026-12-30    |
