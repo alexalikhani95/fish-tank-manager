@@ -13,15 +13,15 @@
 
 ## Infrastructure
 
-| Resource           | State       | Notes                                                                                                          | Last verified |
-| ------------------ | ----------- | -------------------------------------------------------------------------------------------------------------- | ------------- |
-| GitHub repo        | created     | `alexalikhani95/fish-tank-manager`, public                                                                     | 2026-10-18    |
-| Prod: CloudFront   | created     | distribution `E3I8A4K1FKGUHF`, serves the PWA and proxies `/api/*`; URL in Environments                        | 2026-11-16    |
-| Prod: PWA bucket   | created     | `fishtank-pwa-107014414355`, private, region `eu-west-2`                                                       | 2026-11-16    |
-| Prod: Lambda       | created     | `fishtank-api`, arm64 image from ECR `fishtank-api`                                                            | 2026-11-16    |
-| Prod: Photo bucket | not created | `fishtank-photos-107014414355` is in Terraform on `feature/finish-v1`; the first deploy after merge creates it | 2026-12-30    |
-| Prod: Atlas        | created     | M0 in AWS `eu-west-2`, project `fish-tank-manager`, database `fishtank_prod`                                   | 2026-11-16    |
-| Prod: secrets      | created     | SSM `SecureString` under `/fishtank/prod/*`                                                                    | 2026-11-16    |
+| Resource           | State       | Notes                                                                                    | Last verified |
+| ------------------ | ----------- | ---------------------------------------------------------------------------------------- | ------------- |
+| GitHub repo        | created     | `alexalikhani95/fish-tank-manager`, public                                               | 2026-10-18    |
+| Prod: CloudFront   | created     | distribution `E3I8A4K1FKGUHF`, serves the PWA and proxies `/api/*`; URL in Environments  | 2026-11-16    |
+| Prod: PWA bucket   | created     | `fishtank-pwa-107014414355`, private, region `eu-west-2`                                 | 2026-11-16    |
+| Prod: Lambda       | created     | `fishtank-api`, arm64 image from ECR `fishtank-api`                                      | 2026-11-16    |
+| Prod: Photo bucket | not created | `fishtank-photos-107014414355` is in Terraform; the first deploy of finish-v1 creates it | 2026-12-30    |
+| Prod: Atlas        | created     | M0 in AWS `eu-west-2`, project `fish-tank-manager`, database `fishtank_prod`             | 2026-11-16    |
+| Prod: secrets      | created     | SSM `SecureString` under `/fishtank/prod/*`                                              | 2026-11-16    |
 
 ## Application
 
@@ -81,7 +81,7 @@
 
 ## Finish v1
 
-Everything here is on `feature/finish-v1`: implemented and tested, not merged and not deployed.
+Implemented, reviewed and tested in PR #23. Merged, not deployed yet.
 
 | Area                         | State                                                                                                                                                                                                                      | Last verified |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -91,4 +91,4 @@ Everything here is on `feature/finish-v1`: implemented and tested, not merged an
 | Fish and Plants              | Rows on the Tank form, shown on Tank detail.                                                                                                                                                                               | 2026-12-30    |
 | Photo                        | Storage routes and screens: add, replace, delete, shown on Tank detail and the Dashboard. Tested against the S3 stand-in, never real S3: the prod bucket does not exist yet.                                               | 2026-12-30    |
 | Local checks                 | Node 24.11.1/macOS arm64, isolated Docker MongoDB 8 on loopback 27039. Format, lint, typecheck, 124 API tests, 18 frontend tests, frontend production build, 55 Chromium checks, 32 script tests and the status gate pass. | 2026-12-30    |
-| Release / device             | Merge, deploy (which creates the Photo bucket) and the keeper’s phone check, including a HEIC picture, are all still to do.                                                                                                | 2026-12-30    |
+| Release / device             | Deploy (which creates the Photo bucket) and the keeper’s phone check, including a HEIC picture, are all still to do.                                                                                                       | 2026-12-30    |

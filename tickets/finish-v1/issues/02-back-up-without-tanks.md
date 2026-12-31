@@ -1,6 +1,6 @@
 # 02: Keep backups working with no Tanks
 
-Status: ready-for-agent
+Status: done
 Blocked by: none
 Label: pattern (copies the empty WaterChange log change, ADR-0015)
 Risky: yes — changes the production backup's acceptance criteria.

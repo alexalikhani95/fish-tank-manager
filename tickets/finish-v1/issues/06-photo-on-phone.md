@@ -1,6 +1,6 @@
 # 06: Add a Tank's Photo from the phone
 
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 Label: new design (client-side image re-encoding and direct upload)
 Risky: yes — replaces and removes the only stored Photo.

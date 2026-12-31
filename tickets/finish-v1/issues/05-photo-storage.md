@@ -1,6 +1,6 @@
 # 05: Store a Tank's Photo
 
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 Label: new design (first S3 use from the API)
 Risky: yes — new cloud storage, permissions and deletion.

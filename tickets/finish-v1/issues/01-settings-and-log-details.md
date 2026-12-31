@@ -1,6 +1,6 @@
 # 01: Choose units and see how long ago and how much
 
-Status: ready-for-agent
+Status: done
 Blocked by: none
 Label: pattern (existing `PATCH me`, forms and display helpers)
 Risky: no

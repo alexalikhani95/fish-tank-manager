@@ -1,6 +1,6 @@
 # 04: Record Fish and Plants
 
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 Label: new design (editable rows inside the Tank form)
 Risky: no

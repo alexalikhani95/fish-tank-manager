@@ -1,6 +1,6 @@
 # 03: Edit or delete a Tank
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02
 Label: new design (shared create/edit Tank form; whole-Tank deletion)
 Risky: yes — deletes a Tank and all its logs.
