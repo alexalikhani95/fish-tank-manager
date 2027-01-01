@@ -96,6 +96,10 @@
   a:focus-visible {
     @apply rounded outline-2 outline-offset-4 outline-deep-blue;
   }
+  /* Headings take focus only to be read out on arrival; no ring for that. */
+  h1[tabindex="-1"] {
+    outline: none;
+  }
   /* Focusing a control scrolls it, and the error below it, clear of the bar. */
   main:has([data-bottom-bar])
     :is(a, button, input, select, [tabindex]):not([data-bottom-bar] *) {

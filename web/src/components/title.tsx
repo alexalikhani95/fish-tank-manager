@@ -36,7 +36,7 @@ export function Heading({
     <h1
       ref={heading}
       tabIndex={-1}
-      className={`min-w-0 outline-offset-4 font-bold tracking-tight break-words ${className}`}
+      className={`min-w-0 font-bold tracking-tight break-words ${className}`}
     >
       {children}
     </h1>

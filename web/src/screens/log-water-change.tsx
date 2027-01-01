@@ -97,8 +97,12 @@ function DrainingTank({
   children: ReactNode;
 }) {
   return (
-    <div className="overflow-hidden rounded-b-2xl border-3 border-t-0 border-ink bg-white">
-      <p className="flex min-h-14 flex-wrap items-center justify-between gap-x-3 px-3.5 font-heading">
+    <div>
+      {/* Outside the outline, which holds only the picture. Keeps its height
+          when empty, so a first value moves nothing. */}
+      <p
+        className={`mb-2 flex min-h-14 flex-wrap items-center justify-between gap-x-3 rounded-md px-3.5 font-heading ${percent ? "bg-white" : ""}`}
+      >
         {percent && (
           <>
             <span className="text-3xl font-bold">{percent}%</span>{" "}
@@ -106,15 +110,17 @@ function DrainingTank({
           </>
         )}
       </p>
-      <div className="relative aspect-2/1">
-        {children}
-        {percent && (
-          <div
-            data-drained
-            className="absolute inset-x-0 top-0 bg-white"
-            style={{ height: `${percent}%` }}
-          />
-        )}
+      <div className="overflow-hidden rounded-b-2xl border-3 border-t-0 border-ink bg-white">
+        <div className="relative aspect-2/1">
+          {children}
+          {percent && (
+            <div
+              data-drained
+              className="absolute inset-x-0 top-0 bg-white"
+              style={{ height: `${percent}%` }}
+            />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -213,9 +219,9 @@ function WaterChangeForm({
           event.preventDefault();
           // Render the errors before focusing, so the field announces its error.
           flushSync(() => setChecked(true));
-          if (atInvalid || percentInvalid)
+          if (percentInvalid || atInvalid)
             document
-              .getElementById(atInvalid ? "change-at" : "change-percent")
+              .getElementById(percentInvalid ? "change-percent" : "change-at")
               ?.focus();
           else if (
             online &&

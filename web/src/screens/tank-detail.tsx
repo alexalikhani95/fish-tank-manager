@@ -105,7 +105,10 @@ function TankDetail({ tankId }: { tankId: string }) {
           <dl className="mb-6 grid grid-cols-2 gap-4">
             {(
               [
-                ["Fish", fish.map(({ name, count }) => `${name} × ${count}`)],
+                [
+                  "Fish",
+                  fish.map(({ name, count }) => `${name} ×\u00a0${count}`),
+                ],
                 ["Plants", plants.map(({ name }) => name)],
               ] as [string, string[]][]
             ).map(

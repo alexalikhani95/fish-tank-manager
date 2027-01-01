@@ -36,6 +36,9 @@ test("WaterChange form: field errors, offline-disabled save, unconfirmed save, s
   }
   await date.fill("");
   await save.click();
+  await expect(percent).toBeFocused();
+  await percent.fill("30");
+  await save.click();
   await expect(date).toBeFocused();
   await expect(date).toHaveAccessibleDescription(
     "Enter the date of the change.",

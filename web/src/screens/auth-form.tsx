@@ -47,11 +47,7 @@ export function AuthForm({ signup }: { signup: boolean }) {
       <p className="mb-5 font-heading text-3xl font-bold tracking-tight">
         Fish Tank Manager
       </p>
-      <h1
-        ref={title}
-        tabIndex={-1}
-        className="mb-1 text-xl font-semibold outline-offset-4"
-      >
+      <h1 ref={title} tabIndex={-1} className="mb-1 text-xl font-semibold">
         {signup ? "Create your User" : "Welcome back"}
       </h1>
       <p className="mb-6 text-slate">
