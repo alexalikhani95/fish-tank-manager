@@ -21,7 +21,12 @@ test("installable shell: manifest, worker-served deep links, API pass-through an
         `${icon.sizes} ${icon.purpose ?? "any"}`,
     ),
   ).toEqual(["192x192 any", "512x512 any", "512x512 maskable"]);
-  for (const icon of ["icon-192.png", "icon-512.png", "apple-touch-icon.png"]) {
+  for (const icon of [
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
+    "apple-touch-icon.png",
+  ]) {
     const response = await page.request.get(`/${icon}`);
     expect(response.headers()["content-type"]).toBe("image/png");
   }
