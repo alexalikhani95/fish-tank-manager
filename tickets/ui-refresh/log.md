@@ -44,3 +44,6 @@ full suite on 9e9c9e6 · all green (124 API, 25 frontend, 32 script, 77 Chromium
 VERDICT review-09 blockers=0 total=2 file=tickets/ui-refresh/checks/review-09.md
 self-check ponytail · sonnet · 115769
 VERDICT ponytail blockers=0 total=2 file=tickets/ui-refresh/checks/ponytail.md
+review fixes and screenshots · sonnet · 133474 · 7db7c6f
+visual fixes · sonnet · 92531 · 518d8f1
+full suite on 518d8f1 · all green (124 API, 26 frontend, 32 script, 79 Chromium); coordinator compared every screen at 320, 390 and 1280 with the mockups
