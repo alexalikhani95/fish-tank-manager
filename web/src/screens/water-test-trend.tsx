@@ -10,6 +10,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ChevronDown } from "lucide-react";
 import { waterChangesQuery, waterTestsQuery, type WaterTest } from "../client";
 import { formatDay } from "../day";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
@@ -119,22 +120,28 @@ function TrendChart({
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-xl font-semibold">Trend</h2>
-        <select
-          aria-label="Parameter"
-          value={parameter}
-          onChange={(event) => {
-            const parameter = event.target.value as Parameter;
-            setSelection(parameter);
-            picked = { tankId, parameter };
-          }}
-          className="min-h-11 min-w-0 rounded-md border border-pebble bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-deep-blue"
-        >
-          {available.map((key) => (
-            <option key={key} value={key}>
-              {PARAMETERS[key].label}
-            </option>
-          ))}
-        </select>
+        <div className="relative min-w-0">
+          <select
+            aria-label="Parameter"
+            value={parameter}
+            onChange={(event) => {
+              const parameter = event.target.value as Parameter;
+              setSelection(parameter);
+              picked = { tankId, parameter };
+            }}
+            className="picker min-h-11 w-full cursor-pointer rounded-full bg-pale-blue pr-10 pl-4 text-base font-semibold text-deep-blue hover:bg-pale-blue/70 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-deep-blue"
+          >
+            {available.map((key) => (
+              <option key={key} value={key}>
+                {PARAMETERS[key].label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-deep-blue"
+          />
+        </div>
       </div>
       <p className="mb-2 text-sm text-slate">
         {shownUnit ? `${label} (${shownUnit})` : label}
