@@ -1,6 +1,6 @@
 # 01: Palette, type, icons and the drawn tank
 
-Status: ready-for-agent
+Status: done
 Blocked by: None
 Label: new design
 Risky: yes: shared styles, theme, service worker precache and lockfile, used by every later ticket.

@@ -1,6 +1,6 @@
 # 09: The Tank form keeps what was typed
 
-Status: ready-for-agent
+Status: done
 Blocked by: 08
 Label: new design
 Risky: yes: must never show one User's typing to another, or save a Tank twice.

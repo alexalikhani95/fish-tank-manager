@@ -1,6 +1,6 @@
 # 07: Log water change and Log water test
 
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 Label: new design
 Risky: no.

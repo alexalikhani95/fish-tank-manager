@@ -1,6 +1,6 @@
 # 08: Tank form layout and count buttons
 
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 07
 Label: pattern (copies the field and bar styles from 02 and 07)
 Risky: no.

@@ -1,6 +1,6 @@
 # 02: Frame, navigation and Settings
 
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 Label: new design
 Risky: yes: moves sign-out and changes how every screen is reached.

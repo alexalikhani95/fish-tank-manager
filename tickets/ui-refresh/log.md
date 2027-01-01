@@ -58,3 +58,5 @@ PR review 2 · opus · 114510
 VERDICT pr-review-2 blockers=0 total=2 file=tickets/ui-refresh/checks/pr-review-2.md
 last fixes · sonnet · 61709 · b1e1ee7
 full suite on b1e1ee7 · all green (124 API, 26 frontend, 32 script, 92 Chromium)
+PR 26 · CI green on c1808a9
+stop 3 approved · "yes to all": merge, deploy, add the naive-user notes

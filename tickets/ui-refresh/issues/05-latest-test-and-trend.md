@@ -1,6 +1,6 @@
 # 05: Latest water test and Trend
 
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 Label: new design
 Risky: no.

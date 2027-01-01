@@ -1,6 +1,6 @@
 # 03: Dashboard cards
 
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 Label: new design
 Risky: no.

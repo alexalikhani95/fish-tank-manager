@@ -1,6 +1,6 @@
 # 04: One History with Reading colours
 
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 Label: new design
 Risky: yes: replaces both logs on the Tank screen and most of their tests.

@@ -1,6 +1,6 @@
 # 06: Tank banner, details and log buttons
 
-Status: ready-for-agent
+Status: done
 Blocked by: 03, 05
 Label: new design
 Risky: yes: changes how the only stored Photo is replaced and deleted.
