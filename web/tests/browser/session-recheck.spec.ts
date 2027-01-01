@@ -37,7 +37,6 @@ test("a failed sign-in recheck keeps the open form and its typed values", async 
 test("a recheck that finds another User empties the open Tank form", async ({
   page,
 }) => {
-  await page.clock.install();
   await signIn(page);
   await page.goto("/tanks/new");
   const name = page.getByLabel("Name", { exact: true });
@@ -48,7 +47,7 @@ test("a recheck that finds another User empties the open Tank form", async ({
     const user = await (await route.fetch()).json();
     await route.fulfill({ json: { ...user, _id: "another-user" } });
   });
-  await page.clock.fastForward(31_000);
+  // Straight away, while the last read still counts as fresh.
   await page.evaluate(() =>
     window.dispatchEvent(new Event("visibilitychange")),
   );

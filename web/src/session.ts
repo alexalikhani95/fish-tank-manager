@@ -87,6 +87,9 @@ export function createSession() {
     request,
     me: {
       queryKey: ["me"],
+      // However fresh: another tab may just have signed in as someone else, and
+      // what is typed here would be saved to their account.
+      refetchOnWindowFocus: "always" as const,
       queryFn: async ({ signal }: { signal: AbortSignal }) => {
         try {
           const user = await request<User>("me", { signal });

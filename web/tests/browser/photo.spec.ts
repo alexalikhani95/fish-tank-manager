@@ -286,6 +286,32 @@ test("the banner crops the Photo and opens it whole", async ({ page }) => {
   );
 });
 
+test("a Photo that fails while open closes its dialog, and keeps the focus", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Broken Photo Tank", 100);
+  const red = await picture(page, "image/png", [40, 20], ["red", "red"]);
+  await page.goto(`/tanks/${id}`);
+  const { input, saved } = controls(page);
+  await input.setInputFiles(red);
+  await expect(saved).toBeVisible();
+
+  const release = await hold(page, s3, "GET", (route) => route.abort("failed"));
+  await page.goto(`/tanks/${id}`, { waitUntil: "commit" });
+  await page
+    .getByRole("button", { name: "View Photo of Broken Photo Tank" })
+    .click({ position: { x: 160, y: 150 } });
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  release();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText("The Photo couldn’t be loaded.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Photo options" }),
+  ).toBeFocused();
+});
+
 test("a failure at any step keeps the current Photo and can be retried", async ({
   page,
   context,

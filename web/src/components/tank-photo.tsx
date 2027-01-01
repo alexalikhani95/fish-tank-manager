@@ -73,7 +73,8 @@ function PhotoDialog({
 }: {
   url: string;
   name: string;
-  onClose: () => void;
+  /** `failed` when it closed because the picture could not be loaded. */
+  onClose: (failed: boolean) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
@@ -82,14 +83,14 @@ function PhotoDialog({
       ref={dialog}
       aria-label={`Photo of ${name}`}
       className="m-auto max-h-[calc(100dvh-1.5rem)] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl bg-white p-3 backdrop:bg-ink/50"
-      onClose={onClose}
+      onClose={() => onClose(dialog.current?.returnValue === "failed")}
     >
       <img
         src={url}
         alt={`Photo of ${name}`}
         className="mx-auto block max-h-[calc(100dvh-7rem)] max-w-full rounded-md"
         // Back to the banner, which retries and says what happened.
-        onError={() => dialog.current?.close()}
+        onError={() => dialog.current?.close("failed")}
       />
       <Button
         type="button"
@@ -293,10 +294,15 @@ export function TankPhoto({
         <PhotoDialog
           url={viewing}
           name={tank.name}
-          onClose={() => {
+          onClose={(failed) => {
             setViewing(undefined);
-            // The Photo may have failed or gone behind the dialog.
-            (view.current ?? options.current ?? add.current)?.focus();
+            // The Photo may have gone behind the dialog. One that failed can
+            // still have its button, but is about to lose it.
+            (
+              (failed ? null : view.current) ??
+              options.current ??
+              add.current
+            )?.focus();
           }}
         />
       )}
