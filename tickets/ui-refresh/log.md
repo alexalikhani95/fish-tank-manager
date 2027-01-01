@@ -35,3 +35,12 @@ note · photo.spec.ts "a picture that failed offline is tried again on reconnect
 VERDICT review-06 blockers=0 total=2 file=tickets/ui-refresh/checks/review-06.md
 07 build · opus · 139325
 built 07 b6088f5
+08 build · sonnet · 113223
+built 08 f125c64
+09 build · opus · 191073
+built 09 9e9c9e6
+full suite on 9e9c9e6 · all green (124 API, 25 frontend, 32 script, 77 Chromium)
+09 review · opus · 117987
+VERDICT review-09 blockers=0 total=2 file=tickets/ui-refresh/checks/review-09.md
+self-check ponytail · sonnet · 115769
+VERDICT ponytail blockers=0 total=2 file=tickets/ui-refresh/checks/ponytail.md

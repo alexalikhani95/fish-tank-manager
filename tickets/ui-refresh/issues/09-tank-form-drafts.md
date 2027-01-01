@@ -16,6 +16,6 @@ Leaving the Tank form and coming back restores what was typed, following the spe
 - [x] Each draft case listed in the spec → Testing Decisions has a browser test, including signing out during a save.
 - [x] Add Tank has Cancel; Cancel is hidden while saving on both forms.
 - [x] The finding's own steps pass: fill Add Tank, go to Settings, return, and the entries are there.
-- [ ] LLD (Tank form), `docs/status.md` and `docs/patterns.md` (if its pointers moved) updated. A "Fixed in ui-refresh" line sits under F1 and F6 in `qa/naive-user/fish-tank-manager/findings/2026-12-30.md`. Run the full verification suite.
+- [x] LLD (Tank form), `docs/status.md` and `docs/patterns.md` (if its pointers moved) updated. A "Fixed in ui-refresh" line sits under F1 and F6 in `qa/naive-user/fish-tank-manager/findings/2026-12-30.md`. Run the full verification suite.
 
 ## Comments

@@ -211,3 +211,6 @@ Nothing about what is stored changes, and the API does not change.
 - **Moving Fish and Plants below Latest water test breaks `page.locator("dl").first()`** in the Tank-edit tests; Latest water test has lists of its own.
 - **Replace and Delete Photo are not in the DOM until Photo options is opened.** Tests use `openOptions`.
 - **`Heading` is the title without a back link**; `DayAgo` is the shared date display.
+- **Fish count buttons at their limit are `aria-disabled`, not `disabled`**, so focus stays; Playwright's `click()` on one waits and times out.
+- **Draft rows:** `TankRow` holds string counts and can be stored as is; `newRow` keys restart after a reload.
+- **Drafts live at `['tank-draft', tankId]`, outside `['tanks', id]`.** Any new way of deleting a Tank must call `dropDraft`. `page.goto` wipes drafts; tests use `openInApp`.
