@@ -883,6 +883,24 @@ test("a draft remembers an unconfirmed save, even when typed back to the old val
   await expect(alert).toHaveCount(0);
 });
 
+test("an unconfirmed Add Tank draft returns with its warning", async ({
+  page,
+}) => {
+  await signIn(page);
+  await addTank(page);
+  const { name, volume } = form(page);
+  await name.fill("Maybe Tank");
+  await volume.fill("40");
+  await loseReply(page, "**/api/v1/tanks", "POST");
+  await page.getByRole("button", { name: "Create Tank" }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("added twice");
+  await toDashboard(page);
+  await addTank(page);
+  await expect(name).toHaveValue("Maybe Tank");
+  await expect(alert).toContainText("added twice");
+});
+
 test("drafts go when the User signs out or the sign-in expires", async ({
   page,
 }) => {

@@ -154,3 +154,21 @@ test("an unreadable successful response is unavailable rather than signed out", 
     email: "current@example.com",
   });
 });
+
+test("a recheck that finds another User drops what was held; the same User keeps it", async () => {
+  const session = createSession();
+  const recheck = (_id: string) => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ _id }))),
+    );
+    return session.client.fetchQuery({ ...session.me, staleTime: 0 });
+  };
+  await recheck("first");
+  session.client.setQueryData(["tank-draft", null], "typed");
+  await recheck("first");
+  expect(session.client.getQueryData(["tank-draft", null])).toBe("typed");
+  await recheck("second");
+  expect(session.client.getQueryData(["tank-draft", null])).toBeUndefined();
+  expect(session.client.getQueryData(["me"])).toEqual({ _id: "second" });
+});

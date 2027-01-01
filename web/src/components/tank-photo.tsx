@@ -87,6 +87,8 @@ function PhotoDialog({
         src={url}
         alt={`Photo of ${name}`}
         className="mx-auto block max-h-[calc(100dvh-7rem)] max-w-full rounded-md"
+        // Back to the banner, which retries and says what happened.
+        onError={() => dialog.current?.close()}
       />
       <Button
         type="button"
@@ -119,7 +121,8 @@ export function TankPhoto({
   const add = useRef<HTMLButtonElement>(null);
   const options = useRef<HTMLButtonElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
-  // The URL as opened: it has loaded, where a later one might not.
+  // The URL as opened, whatever is read later. It may still be loading: the
+  // dialog closes if it fails.
   const [viewing, setViewing] = useState<string>();
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -149,7 +152,8 @@ export function TankPhoto({
   return (
     <div className="mb-5 space-y-3">
       <div className="relative isolate -mx-gutter aspect-5/3 overflow-hidden sm:rounded-b-md">
-        <div className="absolute inset-x-gutter top-4 z-10 flex justify-between">
+        {/* Focus rings inside the white shapes: outside, they are on the Photo. */}
+        <div className="absolute inset-x-gutter top-4 z-10 flex justify-between [&_a:focus-visible]:-outline-offset-4">
           <BackLink />
           <div className="flex gap-2">
             {tank.photoUrl ? (
@@ -159,7 +163,7 @@ export function TankPhoto({
                 aria-label="Photo options"
                 aria-expanded={open}
                 onClick={() => setOpen(!open)}
-                className="grid size-11 place-items-center rounded-full bg-white text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-deep-blue"
+                className="grid size-11 place-items-center rounded-full bg-white text-ink focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-deep-blue"
               >
                 <Camera aria-hidden size={20} />
               </button>
@@ -168,7 +172,7 @@ export function TankPhoto({
                 ref={add}
                 type="button"
                 // Solid when disabled too: the drawing would show through.
-                className="gap-2 rounded-full bg-white px-4 text-ink hover:bg-white disabled:text-slate disabled:opacity-100"
+                className="gap-2 rounded-full bg-white px-4 text-ink hover:bg-white focus-visible:-outline-offset-4 disabled:text-slate disabled:opacity-100"
                 disabled={disabled}
                 onClick={() => picker.current?.click()}
               >

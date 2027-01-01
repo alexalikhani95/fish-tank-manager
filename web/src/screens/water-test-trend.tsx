@@ -41,44 +41,38 @@ export function WaterTestTrend({
   if (!tests?.length) return null;
   return (
     <TrendChart
+      tankId={tankId}
       tests={tests}
       changeDays={[...new Set(changes.map(({ at }) => at))]}
       temperatureUnit={temperatureUnit}
-      initial={picked?.tankId === tankId ? picked.parameter : undefined}
-      onPick={(parameter) => {
-        picked = { tankId, parameter };
-      }}
     />
   );
 }
 
 function TrendChart({
+  tankId,
   tests,
   changeDays,
   temperatureUnit,
-  initial,
-  onPick,
 }: {
+  tankId: string;
   tests: WaterTest[];
   /** The days with a WaterChange, each once. */
   changeDays: string[];
   temperatureUnit: User["temperatureUnit"];
-  /** The Parameter to open on, if it still has Readings. */
-  initial?: Parameter;
-  onPick: (parameter: Parameter) => void;
 }) {
   const available = parameterKeys.filter((key) =>
     tests.some((test) => test.readings[key] !== undefined),
   );
-  const [selection, setSelection] = useState<Parameter | undefined>(() =>
-    initial && available.includes(initial)
-      ? initial
-      : parameterKeys.find((key) => tests[0]?.readings[key] !== undefined),
+  const newest = parameterKeys.find(
+    (key) => tests[0]?.readings[key] !== undefined,
   );
+  const [selection, setSelection] = useState<Parameter | undefined>(() => {
+    const last = picked?.tankId === tankId ? picked.parameter : undefined;
+    return last && available.includes(last) ? last : newest;
+  });
   const parameter =
-    selection && available.includes(selection)
-      ? selection
-      : parameterKeys.find((key) => tests[0]?.readings[key] !== undefined);
+    selection && available.includes(selection) ? selection : newest;
   if (!parameter) return null;
 
   const { label, decimals } = PARAMETERS[parameter];
@@ -131,7 +125,7 @@ function TrendChart({
           onChange={(event) => {
             const parameter = event.target.value as Parameter;
             setSelection(parameter);
-            onPick(parameter);
+            picked = { tankId, parameter };
           }}
           className="min-h-11 min-w-0 rounded-md border border-pebble bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-deep-blue"
         >

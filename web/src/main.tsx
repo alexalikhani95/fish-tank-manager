@@ -81,7 +81,8 @@ function App() {
           <Route
             element={
               me.data ? (
-                <Outlet context={me.data} />
+                // Another User gets fresh screens: nothing typed carries over.
+                <Outlet key={me.data._id} context={me.data} />
               ) : (
                 <Navigate to="/login" replace />
               )
