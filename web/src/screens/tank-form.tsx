@@ -11,7 +11,7 @@ import {
   type Tank,
 } from "../client";
 import { ApiError, isGone, type User } from "../session";
-import { newRow, rowId, type TankRow } from "../tank-rows";
+import { newRow, rowId, wholeCount, type TankRow } from "../tank-rows";
 import { toLitres, volumeLabels, volumeText } from "../volume";
 import { Button } from "../components/ui/button";
 import { buttonClass } from "../components/ui/button-class";
@@ -171,7 +171,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
         (length < 1 || length > 80) && "Enter a name of 1–80 characters.";
       if (kind === "fish")
         invalid[rowId(kind, row.key, "count")] =
-          !/^0*[1-9]\d{0,3}$/.test(row.count.trim()) &&
+          wholeCount(row.count) === undefined &&
           "Enter a whole number from 1 to 9999.";
     }
   const firstInvalid = Object.entries(invalid).find(([, message]) => message);
@@ -251,23 +251,25 @@ export function TankForm({ tank }: { tank?: Tank }) {
           disabled={mutation.isPending}
           error={fieldError("name", "tank-name")}
         />
-        <Field
-          id="tank-volume"
-          label={`Volume (${unit})`}
-          inputMode="decimal"
-          value={volume}
-          onChange={(e) => setVolume(e.target.value)}
-          disabled={mutation.isPending}
-          error={fieldError("volumeLitres", "tank-volume")}
-        />
-        <Field
-          id="tank-brand"
-          label="Brand (optional)"
-          value={brand}
-          onChange={(e) => setBrand(e.target.value)}
-          disabled={mutation.isPending}
-          error={fieldError("brand", "tank-brand")}
-        />
+        <div className="grid grid-cols-2 items-start gap-2.5">
+          <Field
+            id="tank-volume"
+            label={`Volume (${unit})`}
+            inputMode="decimal"
+            value={volume}
+            onChange={(e) => setVolume(e.target.value)}
+            disabled={mutation.isPending}
+            error={fieldError("volumeLitres", "tank-volume")}
+          />
+          <Field
+            id="tank-brand"
+            label="Brand (optional)"
+            value={brand}
+            onChange={(e) => setBrand(e.target.value)}
+            disabled={mutation.isPending}
+            error={fieldError("brand", "tank-brand")}
+          />
+        </div>
         <Field
           id="tank-model"
           label="Model (optional)"

@@ -363,9 +363,15 @@ test("Fish and Plants are added, edited and removed by keyboard", async ({
   await press("Enter");
   await expect(fishName(1)).toBeFocused();
   await type("Neon tetra");
+  const step = (name: string) =>
+    page.getByRole("button", { name: `${name} Fish 1: Neon tetra` });
+  await press("Tab");
+  await expect(step("Decrease")).toBeFocused();
   await press("Tab");
   await expect(fishCount(1)).toBeFocused();
   await type("6");
+  await press("Tab");
+  await expect(step("Increase")).toBeFocused();
   await press("Tab");
   await expect(remove("Fish 1: Neon tetra")).toBeFocused();
   await press("Tab");
@@ -374,6 +380,8 @@ test("Fish and Plants are added, edited and removed by keyboard", async ({
   await expect(fishName(2)).toBeFocused();
   await type(` ${"f".repeat(80)} `);
   await press("Tab");
+  await press("Tab"); // past its minus button
+  await expect(fishCount(2)).toBeFocused();
   await type("9999");
   await addPlant.focus();
   await press("Enter");
@@ -534,6 +542,56 @@ test("Fish and Plant errors land on their own rows, and stay there", async ({
   });
 });
 
+test("count buttons step whole Fish counts from 1 to 9999", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/tanks/new");
+  const { addFish, fishName, fishCount } = rows(page);
+  await addFish.click();
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const fewer = button("Decrease Fish 1");
+  const more = button("Increase Fish 1");
+  // Empty: plus gives 1, minus does nothing.
+  await expect(fewer).toBeDisabled();
+  await more.click();
+  await expect(fishCount(1)).toHaveValue("1");
+  await expect(fewer).toBeDisabled();
+  await more.click();
+  await expect(fishCount(1)).toHaveValue("2");
+  // Reaching 1 by keyboard keeps focus on the button, which then does nothing.
+  await fewer.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(fishCount(1)).toHaveValue("1");
+  await expect(fewer).toBeFocused();
+  for (const invalid of ["0", "1.5", "10000", "six"]) {
+    await fishCount(1).fill(invalid);
+    await expect(fewer).toBeDisabled();
+    await more.click();
+    await expect(fishCount(1)).toHaveValue("1");
+  }
+  await fishCount(1).fill(" 09998 ");
+  await more.click();
+  await expect(fishCount(1)).toHaveValue("9999");
+  await expect(more).toBeDisabled();
+  await fewer.click();
+  await expect(fishCount(1)).toHaveValue("9998");
+
+  // A long name leaves the row's controls on the screen, and 44px to press.
+  await fishName(1).fill("w".repeat(80));
+  for (const name of ["Decrease", "Increase", "Remove"]) {
+    const box = (await button(
+      `${name} Fish 1: ${"w".repeat(80)}`,
+    ).boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+  expect(await fits(page)).toBe(true);
+});
+
 test("a list stops at 100 rows", async ({ page }) => {
   await signIn(page);
   const id = await createTank(page, "Full Tank", 40);
@@ -549,6 +607,7 @@ test("a list stops at 100 rows", async ({ page }) => {
   await expect(
     page.getByText("100 rows is the most a Tank can list."),
   ).toBeVisible();
+  expect(await fits(page)).toBe(true);
   await remove("Plant 100").click();
   await expect(addPlant).toBeEnabled();
 });

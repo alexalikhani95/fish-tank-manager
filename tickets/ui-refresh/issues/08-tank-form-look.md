@@ -12,9 +12,9 @@ The Tank form takes the new look, with plus and minus on Fish counts, following 
 
 ## Acceptance criteria
 
-- [ ] Fields are grouped as in the mockup; names, labels, errors, row focus and Delete Tank behave as today.
-- [ ] Count buttons are named for their row and follow the spec's rules for empty, invalid, 1 and 9999; typing still works.
-- [ ] Long names and 100 rows stay usable at 320px.
-- [ ] LLD (Tank form) updated.
+- [x] Fields are grouped as in the mockup; names, labels, errors, row focus and Delete Tank behave as today.
+- [x] Count buttons are named for their row and follow the spec's rules for empty, invalid, 1 and 9999; typing still works.
+- [x] Long names and 100 rows stay usable at 320px.
+- [x] LLD (Tank form) updated.
 
 ## Comments
