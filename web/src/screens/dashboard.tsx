@@ -9,8 +9,8 @@ import {
 import { Link, useLocation, useOutletContext } from "react-router";
 import { refreshTanks, session, type Tank } from "../client";
 import type { User } from "../session";
-import { formatDayAgo } from "../day";
 import { formatVolume } from "../volume";
+import { DayAgo } from "../components/day-ago";
 import { IconLink } from "../components/icon-link";
 import { TankImage } from "../components/tank-photo";
 import { TankScene } from "../components/tank-scene";
@@ -23,16 +23,6 @@ const logLink = buttonClass(
   "secondary",
   "min-h-12 gap-1 px-1 whitespace-nowrap",
 );
-
-/** In a narrow column this wraps before "(12 days ago)", never inside it. */
-function DayAgo({ at }: { at: string }) {
-  const [day, ago] = formatDayAgo(at).split(/ (?=\()/);
-  return (
-    <>
-      {day} <span className="whitespace-nowrap">{ago}</span>
-    </>
-  );
-}
 
 export function Dashboard() {
   const user = useOutletContext<User>();

@@ -40,7 +40,7 @@ export function LatestWaterTest({
         <p className="rounded-md bg-white p-4">No water tests yet.</p>
       )}
       {tiles.length > 0 && (
-        <dl className="grid grid-cols-[repeat(auto-fill,minmax(4.75rem,1fr))] gap-2">
+        <dl className="grid grid-cols-2 min-[22.5rem]:grid-cols-4 gap-2">
           {tiles.map(({ key, label, text, step }) => {
             const [value, unit] = text.split(" ");
             return (

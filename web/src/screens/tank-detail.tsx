@@ -1,16 +1,28 @@
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Droplet, TestTube } from "lucide-react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router";
 import { tankQuery } from "../client";
 import { isGone, type User } from "../session";
-import { formatDayAgo } from "../day";
 import { formatVolume } from "../volume";
+import { BottomBar } from "../components/bottom-bar";
+import { DayAgo } from "../components/day-ago";
 import { TankError } from "../components/tank-error";
 import { TankPhoto } from "../components/tank-photo";
 import { Loading } from "../components/loading";
-import { Title } from "../components/title";
+import { Heading } from "../components/title";
+import { buttonClass } from "../components/ui/button-class";
 import { LatestWaterTest } from "./latest-water-test";
 import { TankHistory } from "./tank-history";
 import { WaterTestTrend } from "./water-test-trend";
+
+const logLink = buttonClass(
+  "primary",
+  "min-h-12 flex-1 gap-1 px-1 whitespace-nowrap",
+);
+
+// No room beside the words on the narrowest phones.
+const logIcon = "max-[22.5rem]:hidden";
 
 export function TankDetailRoute() {
   const { tankId = "" } = useParams();
@@ -33,104 +45,102 @@ function TankDetail({ tankId }: { tankId: string }) {
     if (tank.isPending) return <Loading>Loading Tank…</Loading>;
     return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
   }
-  const last = tank.data.lastWaterChangeAt;
+  const { name, volumeLitres, brand, model, fish, plants, lastWaterChangeAt } =
+    tank.data;
   return (
-    <section>
-      <Title>{tank.data.name}</Title>
-      {[
-        state?.saved && "Water change saved.",
-        state?.waterTestSaved && "Water test saved.",
-        state?.tankSaved && "Tank saved.",
-      ].map(
-        (message) =>
-          message && (
-            <p
-              key={message}
-              role="status"
-              className="mb-6 rounded-md bg-pale-blue p-4"
-            >
-              {message}
-            </p>
-          ),
-      )}
-      <TankPhoto
-        tank={tank.data}
-        readAt={tank.dataUpdatedAt}
-        refetch={() => void tank.refetch({ cancelRefetch: false })}
-      />
-      <dl className="mb-6 space-y-3">
-        <div>
-          <dt className="text-sm text-slate">Volume</dt>
-          <dd className="m-0 text-lg">
-            {formatVolume(tank.data.volumeLitres, user.volumeUnit)}
-          </dd>
-        </div>
+    <section className="flex flex-1 flex-col first:-mt-4">
+      <div className="pb-6">
+        <TankPhoto
+          tank={tank.data}
+          readAt={tank.dataUpdatedAt}
+          refetch={() => void tank.refetch({ cancelRefetch: false })}
+        />
         {[
-          ["Brand", tank.data.brand],
-          ["Model", tank.data.model],
+          state?.saved && "Water change saved.",
+          state?.waterTestSaved && "Water test saved.",
+          state?.tankSaved && "Tank saved.",
         ].map(
-          ([label, value]) =>
-            value && (
-              <div key={label}>
-                <dt className="text-sm text-slate">{label}</dt>
-                <dd className="m-0 text-lg break-words">{value}</dd>
-              </div>
+          (message) =>
+            message && (
+              <p
+                key={message}
+                role="status"
+                className="mb-5 rounded-md bg-pale-blue p-4"
+              >
+                {message}
+              </p>
             ),
         )}
-        {tank.data.fish.length > 0 && (
-          <div>
-            <dt className="text-sm text-slate">Fish</dt>
-            {tank.data.fish.map(({ name, count }, index) => (
-              <dd key={index} className="m-0 text-lg break-words">
-                {name} × {count}
-              </dd>
-            ))}
-          </div>
+        <Heading className="mb-3 text-3xl">{name}</Heading>
+        <dl className="mb-6 grid grid-cols-2 gap-x-4 gap-y-3">
+          {(
+            [
+              ["Volume", formatVolume(volumeLitres, user.volumeUnit)],
+              [
+                "Last water change",
+                lastWaterChangeAt ? (
+                  <DayAgo at={lastWaterChangeAt} />
+                ) : (
+                  "None yet"
+                ),
+              ],
+              ["Brand", brand],
+              ["Model", model],
+            ] as [string, ReactNode][]
+          ).map(
+            ([label, value]) =>
+              value && (
+                <div key={label}>
+                  <dt className="text-sm text-slate">{label}</dt>
+                  <dd className="font-semibold break-words">{value}</dd>
+                </div>
+              ),
+          )}
+        </dl>
+        <LatestWaterTest
+          tankId={tankId}
+          temperatureUnit={user.temperatureUnit}
+        />
+        {(fish.length > 0 || plants.length > 0) && (
+          <dl className="mb-6 grid grid-cols-2 gap-4">
+            {(
+              [
+                ["Fish", fish.map(({ name, count }) => `${name} × ${count}`)],
+                ["Plants", plants.map(({ name }) => name)],
+              ] as [string, string[]][]
+            ).map(
+              ([label, lines]) =>
+                lines.length > 0 && (
+                  <div key={label}>
+                    <dt className="mb-1 font-heading text-xl font-semibold">
+                      {label}
+                    </dt>
+                    {lines.map((line, index) => (
+                      <dd key={index} className="break-words">
+                        {line}
+                      </dd>
+                    ))}
+                  </div>
+                ),
+            )}
+          </dl>
         )}
-        {tank.data.plants.length > 0 && (
-          <div>
-            <dt className="text-sm text-slate">Plants</dt>
-            {tank.data.plants.map(({ name }, index) => (
-              <dd key={index} className="m-0 text-lg break-words">
-                {name}
-              </dd>
-            ))}
-          </div>
-        )}
-        <div>
-          <dt className="text-sm text-slate">Last water change</dt>
-          <dd className="m-0 text-lg">
-            {last ? formatDayAgo(last) : "None yet"}
-          </dd>
-        </div>
-      </dl>
-      <LatestWaterTest tankId={tankId} temperatureUnit={user.temperatureUnit} />
-      <p className="mb-6">
-        <Link
-          to={`/tanks/${tankId}/edit`}
-          className="inline-flex min-h-11 items-center"
-        >
-          Edit Tank
-        </Link>
-      </p>
-      <p className="mb-6">
-        <Link
-          to={`/tanks/${tankId}/water-change`}
-          className="inline-flex min-h-11 items-center"
-        >
+        <WaterTestTrend
+          tankId={tankId}
+          temperatureUnit={user.temperatureUnit}
+        />
+        <TankHistory tankId={tankId} volumeLitres={volumeLitres} />
+      </div>
+      <BottomBar>
+        <Link to={`/tanks/${tankId}/water-change`} className={logLink}>
+          <Droplet aria-hidden size={16} className={logIcon} />
           Log water change
         </Link>
-      </p>
-      <p className="mb-6">
-        <Link
-          to={`/tanks/${tankId}/water-test`}
-          className="inline-flex min-h-11 items-center"
-        >
+        <Link to={`/tanks/${tankId}/water-test`} className={logLink}>
+          <TestTube aria-hidden size={16} className={logIcon} />
           Log water test
         </Link>
-      </p>
-      <WaterTestTrend tankId={tankId} temperatureUnit={user.temperatureUnit} />
-      <TankHistory tankId={tankId} volumeLitres={tank.data.volumeLitres} />
+      </BottomBar>
     </section>
   );
 }

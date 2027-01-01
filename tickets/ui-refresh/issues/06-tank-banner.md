@@ -12,12 +12,12 @@ The Tank screen opens with its Photo banner, then details, with log buttons at t
 
 ## Acceptance criteria
 
-- [ ] The screen's order matches the spec. Fish, Plants, brand and model are omitted when empty; last water change stays visible.
-- [ ] The banner crops the Photo; "View Photo of <Tank name>" opens it whole in a native dialog; Close and Escape close it and return focus.
-- [ ] Add Photo shows with no Photo; Photo options reveals Replace Photo and Delete Photo otherwise, including when the Photo cannot be loaded, which shows the drawn tank and today's message.
-- [ ] Every existing Photo test behaviour holds: steps, outcomes, retry, leaving and returning, one refetch, focus, offline.
-- [ ] Log water change and Log water test are in the sticky bar. Status messages sit below the banner.
-- [ ] LLD (Tank screen, Photo screens) updated.
-- [ ] `docs/patterns.md` updated if the code it points at moved.
+- [x] The screen's order matches the spec. Fish, Plants, brand and model are omitted when empty; last water change stays visible.
+- [x] The banner crops the Photo; "View Photo of <Tank name>" opens it whole in a native dialog; Close and Escape close it and return focus.
+- [x] Add Photo shows with no Photo; Photo options reveals Replace Photo and Delete Photo otherwise, including when the Photo cannot be loaded, which shows the drawn tank and today's message.
+- [x] Every existing Photo test behaviour holds: steps, outcomes, retry, leaving and returning, one refetch, focus, offline.
+- [x] Log water change and Log water test are in the sticky bar. Status messages sit below the banner.
+- [x] LLD (Tank screen, Photo screens) updated.
+- [x] `docs/patterns.md` updated if the code it points at moved.
 
 ## Comments

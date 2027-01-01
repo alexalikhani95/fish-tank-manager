@@ -572,6 +572,17 @@ test("History merges both logs, with each entry's Edit and Delete behind More", 
     /2 Nov 2026.*Ammonia: 0\.50 ppm.*Temperature: 25\.0 °C/,
     /10% replaced.*1 Oct 2026, 4\.0 L/,
   ]);
+  // Ammonia 0.5 is step 3; temperature has no colour.
+  const markerOf = (term: string) =>
+    rows
+      .nth(2)
+      .locator("dl > div", { hasText: term })
+      .locator("span[aria-hidden]");
+  await expect(markerOf("Ammonia")).toHaveCSS(
+    "background-color",
+    "rgb(169, 205, 76)",
+  );
+  await expect(markerOf("Temperature")).toHaveCount(0);
 
   // More is a disclosure: each row opens and closes on its own.
   const more = rows.nth(1).getByRole("button", { name: /^More/ });

@@ -394,7 +394,7 @@ test("Fish and Plants are added, edited and removed by keyboard", async ({
     ],
     plants: [{ name: "Anubias" }],
   });
-  const summary = page.locator("dl").first();
+  const summary = page.locator("dl", { hasText: "Plants" });
   await expect(summary).toContainText(
     `FishNeon tetra × 6${"f".repeat(80)} × 9999PlantsAnubias`,
   );
@@ -439,8 +439,8 @@ test("Fish and Plants are added, edited and removed by keyboard", async ({
   await save.click();
   await expect(page.getByText("Tank saved.")).toBeVisible();
   expect(writes[2].body).toEqual({ fish: [], plants: [] });
-  await expect(summary).not.toContainText("Fish");
-  await expect(summary).not.toContainText("Plants");
+  await expect(page.getByText("Fish", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Plants", { exact: true })).toHaveCount(0);
 });
 
 test("Fish and Plant errors land on their own rows, and stay there", async ({

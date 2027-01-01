@@ -95,10 +95,21 @@ const controls = (page: Page) => ({
   remove: page.getByRole("button", { name: "Delete Photo" }),
   retry: page.getByRole("button", { name: "Try again" }),
   input: page.locator("input[type=file]"),
+  options: page.getByRole("button", { name: "Photo options" }),
   image: page.getByRole("img", { name: /^Photo of / }),
   saved: page.getByText("Photo saved."),
   alert: page.getByRole("alert"),
 });
+
+/** Reveal Replace Photo and Delete Photo; they close with each visit. */
+const openOptions = async (page: Page) => {
+  const { options, replace, remove } = controls(page);
+  await expect(options).toHaveAttribute("aria-expanded", "false");
+  await expect(replace).toHaveCount(0);
+  await expect(remove).toHaveCount(0);
+  await options.click();
+  await expect(options).toHaveAttribute("aria-expanded", "true");
+};
 
 /** Photo requests, as `POST`, `S3 PUT`, `PUT` and `DELETE`. */
 const writesOf = (page: Page) => {
@@ -158,8 +169,9 @@ test("a Photo is re-encoded upright, shown, replaced and deleted", async ({
     ["transparent", "lime"],
   );
   await page.goto(`/tanks/${id}`);
-  const { add, replace, remove, input, image, saved } = controls(page);
+  const { add, options, replace, remove, input, image, saved } = controls(page);
   await expect(add).toBeVisible();
+  await expect(options).toHaveCount(0);
   await expect(image).toHaveCount(0);
   await expect(remove).toHaveCount(0);
   await expect(input).toHaveAttribute("accept", "image/*");
@@ -206,7 +218,10 @@ test("a Photo is re-encoded upright, shown, replaced and deleted", async ({
   const release = await hold(page, "**/photo", "PUT", (route) =>
     route.continue(),
   );
-  await input.setInputFiles(clear);
+  await openOptions(page);
+  const chooseAgain = page.waitForEvent("filechooser");
+  await replace.click();
+  await (await chooseAgain).setFiles(clear);
   await expect(page.getByText("Saving your Photo…")).toBeVisible();
   await expect(replace).toBeDisabled();
   await expect(remove).toBeDisabled();
@@ -238,8 +253,48 @@ test("a Photo is re-encoded upright, shown, replaced and deleted", async ({
   expect(writes).toEqual(["DELETE"]);
   await expect(image).toHaveCount(0);
   await expect(add).toBeVisible();
+  await expect(options).toHaveCount(0);
   await expect(remove).toHaveCount(0);
   expect((await api(page, `tanks/${id}`)).photoUrl).toBeNull();
+});
+
+test("the banner crops the Photo and opens it whole", async ({ page }) => {
+  await signIn(page);
+  const id = await createTank(page, "Banner Tank", 100);
+  const tall = await picture(page, "image/png", [400, 1600], ["red", "blue"]);
+  await page.goto(`/tanks/${id}`);
+  const { input, saved } = controls(page);
+  await input.setInputFiles(tall);
+  await expect(saved).toBeVisible();
+  const view = page.getByRole("button", {
+    name: "View Photo of Banner Tank",
+    exact: true,
+  });
+  const banner = (await view.boundingBox())!;
+  expect(banner.x).toBe(0);
+  expect(banner.y).toBe(0);
+  expect(banner.width).toBe(320);
+  expect(banner.height).toBeLessThan(320);
+
+  const dialog = page.getByRole("dialog", { name: "Photo of Banner Tank" });
+  const close = dialog.getByRole("button", { name: "Close" });
+  for (const leave of [
+    () => close.click(),
+    () => page.keyboard.press("Escape"),
+  ]) {
+    // Clear of the links over the banner.
+    await view.click({ position: { x: 160, y: 150 } });
+    const whole = dialog.getByRole("img");
+    await expect(whole).toBeInViewport({ ratio: 1 });
+    const { width, height } = (await whole.boundingBox())!;
+    expect(height / width).toBeCloseTo(4, 1);
+    await expect(close).toBeInViewport({ ratio: 1 });
+    await expect(close).toBeFocused();
+    expect(await fits(page)).toBe(true);
+    await leave();
+    await expect(dialog).toHaveCount(0);
+    await expect(view).toBeFocused();
+  }
 });
 
 test("a failure at any step keeps the current Photo and can be retried", async ({
@@ -255,6 +310,7 @@ test("a failure at any step keeps the current Photo and can be retried", async (
   await input.setInputFiles(red);
   await expect(saved).toBeVisible();
   const kept = await stored(page, id);
+  await openOptions(page);
   const writes = writesOf(page);
 
   await input.setInputFiles(unreadable);
@@ -405,6 +461,7 @@ test("an upload outlives leaving its Tank: step, guard, failure and retry", asyn
   // An outcome already seen is not repeated.
   await visit(other, "Other Tank");
   await visit(id, "Slow Tank");
+  await openOptions(page);
   await expect(replace).toBeEnabled();
   await expect(saved).toHaveCount(0);
 });
@@ -494,6 +551,7 @@ test("a saved Photo is shown even when the refresh after it fails", async ({
   await input.setInputFiles(red);
   await expect(saved).toBeFocused();
   await loaded(page);
+  await openOptions(page);
   await expect(replace).toBeEnabled();
   await expect(remove).toBeEnabled();
 });
@@ -512,6 +570,7 @@ test("a deletion with a lost reply says so, and leaves the focus on Add", async 
     await route.fetch();
     await route.abort("failed");
   });
+  await openOptions(page);
   await remove.click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Delete Photo" }).click();
@@ -528,14 +587,14 @@ test("a deletion with a lost reply says so, and leaves the focus on Add", async 
 const only = (tanks: { _id: string; photoUrl: string | null }[], id: string) =>
   tanks.filter((tank) => tank._id === id);
 
-test("a Photo that fails to load is left out, after one refetch", async ({
+test("a Photo that fails to load gives way to the drawn tank, after one refetch", async ({
   page,
 }) => {
   await signIn(page);
   const id = await createTank(page, "Broken Photo Tank", 100);
   const red = await picture(page, "image/png", [40, 20], ["red", "red"]);
   await page.goto(`/tanks/${id}`);
-  const { replace, input, image, saved } = controls(page);
+  const { replace, remove, input, image, saved } = controls(page);
   await input.setInputFiles(red);
   await expect(saved).toBeVisible();
 
@@ -568,7 +627,13 @@ test("a Photo that fails to load is left out, after one refetch", async ({
   expect(reads).toBe(2);
   expect(images).toBe(2);
   await expect(image).toHaveCount(0);
+  await expect(page.locator('svg[viewBox="0 0 400 230"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: /^View Photo/ })).toHaveCount(
+    0,
+  );
+  await openOptions(page);
   await expect(replace).toBeEnabled();
+  await expect(remove).toBeEnabled();
   expect(await fits(page)).toBe(true);
 
   reads = 0;
@@ -744,6 +809,7 @@ test("a Photo deletion that finishes late leaves a newer upload alone", async ({
   const releaseUpload = await hold(page, "**/photo", "POST", (route) =>
     route.continue(),
   );
+  await openOptions(page);
   await remove.click();
   await page
     .getByRole("dialog")

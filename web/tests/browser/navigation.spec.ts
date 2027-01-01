@@ -25,6 +25,7 @@ test("every screen below the Dashboard goes back to its fixed parent and fits 32
     ["/settings", "Settings", "/"],
     ["/tanks/new", "Add Tank", "/"],
     [`/tanks/${id}`, "W".repeat(80), "/"],
+    [`/tanks/${id}/`, "W".repeat(80), "/"],
     [`/tanks/${id}/edit`, "Edit Tank", `/tanks/${id}`],
     [`/tanks/${id}/water-change`, "Log water change", `/tanks/${id}`],
     [
@@ -117,6 +118,40 @@ test("the bottom bar stays in view and never covers a focused control or the las
     expect(content.y + content.height).toBeLessThan(bar.y);
     await expect(save).toBeInViewport({ ratio: 1 });
   }
+});
+
+test("the Tank's log buttons stay in view and clear of focus and the last entry", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Log bar Tank", 100);
+  for (let percent = 10; percent <= 60; percent += 10)
+    await api(page, `tanks/${id}/water-changes`, "POST", {
+      at: "2026-11-01",
+      percent,
+    });
+  await page.goto(`/tanks/${id}`);
+  const entries = page
+    .getByRole("list", { name: "History" })
+    .getByRole("listitem");
+  await expect(entries).toHaveCount(6);
+  const change = page.getByRole("link", { name: "Log water change" });
+  const waterTest = page.getByRole("link", { name: "Log water test" });
+  const bar = page.locator("[data-bottom-bar]");
+  for (const more of await entries.getByRole("button").all()) {
+    await more.focus();
+    const button = (await more.boundingBox())!;
+    expect(button.y + button.height).toBeLessThanOrEqual(
+      (await bar.boundingBox())!.y,
+    );
+    await expect(change).toBeInViewport({ ratio: 1 });
+    await expect(waterTest).toBeInViewport({ ratio: 1 });
+  }
+  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  const last = (await entries.last().boundingBox())!;
+  expect(last.y + last.height).toBeLessThan((await bar.boundingBox())!.y);
+  await waterTest.click();
+  await expect(page).toHaveURL(new RegExp(`/tanks/${id}/water-test$`));
 });
 
 test("Settings shows who is signed in, and says when sign-out fails", async ({

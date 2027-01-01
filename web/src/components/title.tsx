@@ -9,21 +9,36 @@ export function Title({
   children: ReactNode;
   action?: ReactNode;
 }) {
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    title.current?.focus();
-  }, []);
   return (
     <div className="mb-5 flex items-center gap-3">
       {!action && <BackLink />}
-      <h1
-        ref={title}
-        tabIndex={-1}
-        className={`min-w-0 flex-1 outline-offset-4 font-bold tracking-tight break-words ${action ? "text-3xl" : "text-xl"}`}
-      >
+      <Heading className={`flex-1 ${action ? "text-3xl" : "text-xl"}`}>
         {children}
-      </h1>
+      </Heading>
       {action}
     </div>
+  );
+}
+
+/** The heading alone, for a screen that places its back link elsewhere. Takes focus. */
+export function Heading({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className: string;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+  }, []);
+  return (
+    <h1
+      ref={heading}
+      tabIndex={-1}
+      className={`min-w-0 outline-offset-4 font-bold tracking-tight break-words ${className}`}
+    >
+      {children}
+    </h1>
   );
 }

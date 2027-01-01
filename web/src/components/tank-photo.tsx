@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Camera, Pencil } from "lucide-react";
 import { refreshTankLogs, session, useOnline, type Tank } from "../client";
 import {
   dismissPhotoOutcome,
@@ -7,29 +8,35 @@ import {
   savePhoto,
   type PhotoUpload,
 } from "../photo";
+import { BackLink } from "./back-link";
 import { DeleteDialog } from "./delete-dialog";
 import { DeletedMessage } from "./delete-log-entry";
+import { IconLink } from "./icon-link";
+import { TankScene } from "./tank-scene";
 import { Button } from "./ui/button";
 
-/**
- * The Tank's Photo, or `fallback` when there is none or it fails to load. Its URL
- * expires, so a failure refetches the Tank once, or when back online. Whatever
- * is read next is tried afresh, even at the same URL.
- */
-export function TankImage({
-  tank,
-  readAt,
-  refetch,
-  className,
-  fallback,
-}: {
+type ImageProps = {
   tank: Tank;
   /** When `tank` was last read, as the query's `dataUpdatedAt`. */
   readAt: number;
   refetch: () => void;
   className: string;
-  fallback?: ReactNode;
-}) {
+};
+
+/** The Tank's Photo, or `fallback` when there is none or it fails to load. */
+export function TankImage({
+  fallback,
+  ...props
+}: ImageProps & { fallback: ReactNode }) {
+  return useTankImage(props) ?? fallback;
+}
+
+/**
+ * The Tank's Photo, or null when there is none or it fails to load. Its URL
+ * expires, so a failure refetches the Tank once, or when back online. Whatever
+ * is read next is tried afresh, even at the same URL.
+ */
+function useTankImage({ tank, readAt, refetch, className }: ImageProps) {
   const [failedAt, setFailedAt] = useState<number>();
   // Until a picture loads or the connection drops: a Photo that never loads must
   // not refetch forever.
@@ -43,7 +50,7 @@ export function TankImage({
       refetch();
     }
   }, [online, failed, refetch]);
-  if (!tank.photoUrl || failed) return fallback;
+  if (!tank.photoUrl || failed) return null;
   return (
     <img
       src={tank.photoUrl}
@@ -57,7 +64,46 @@ export function TankImage({
   );
 }
 
-/** Shows the Tank's Photo, and adds, replaces or deletes it. */
+/** The whole Photo, over the screen. Native modal supplies Escape. */
+function PhotoDialog({
+  url,
+  name,
+  onClose,
+}: {
+  url: string;
+  name: string;
+  onClose: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialog.current?.showModal(), []);
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={`Photo of ${name}`}
+      className="m-auto max-h-[calc(100dvh-1.5rem)] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl bg-white p-3 backdrop:bg-ink/50"
+      onClose={onClose}
+    >
+      <img
+        src={url}
+        alt={`Photo of ${name}`}
+        className="mx-auto block max-h-[calc(100dvh-7rem)] max-w-full rounded-md"
+      />
+      <Button
+        type="button"
+        variant="secondary"
+        className="mt-3 w-full"
+        onClick={() => dialog.current?.close()}
+      >
+        Close
+      </Button>
+    </dialog>
+  );
+}
+
+/**
+ * The Tank screen's banner: the Photo, which it shows whole, adds, replaces or
+ * deletes, with the screen's back and Edit links. Messages go below it.
+ */
 export function TankPhoto({
   tank,
   readAt,
@@ -69,8 +115,13 @@ export function TankPhoto({
 }) {
   const online = useOnline();
   const picker = useRef<HTMLInputElement>(null);
-  const pick = useRef<HTMLButtonElement>(null);
+  const view = useRef<HTMLButtonElement>(null);
+  const add = useRef<HTMLButtonElement>(null);
+  const options = useRef<HTMLButtonElement>(null);
   const feedback = useRef<HTMLDivElement>(null);
+  // The URL as opened: it has loaded, where a later one might not.
+  const [viewing, setViewing] = useState<string>();
+  const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleted, setDeleted] = useState(false);
   const { data: upload = {} } = useQuery(photoUploadQuery(tank._id));
@@ -89,19 +140,89 @@ export function TankPhoto({
     void savePhoto(tank._id, file);
   };
   const disabled = !online || pending;
+  const image = useTankImage({
+    tank,
+    readAt,
+    refetch,
+    className: "size-full object-cover",
+  });
   return (
-    <div className="mb-6 space-y-3">
-      <TankImage
-        tank={tank}
-        readAt={readAt}
-        refetch={refetch}
-        className="block max-h-96 max-w-full rounded-md"
-        fallback={
-          tank.photoUrl && (
-            <p className="text-slate">The Photo couldn’t be loaded.</p>
-          )
-        }
-      />
+    <div className="mb-5 space-y-3">
+      <div className="relative isolate -mx-gutter aspect-5/3 overflow-hidden sm:rounded-b-md">
+        <div className="absolute inset-x-gutter top-4 z-10 flex justify-between">
+          <BackLink />
+          <div className="flex gap-2">
+            {tank.photoUrl ? (
+              <button
+                ref={options}
+                type="button"
+                aria-label="Photo options"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                className="grid size-11 place-items-center rounded-full bg-white text-ink focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-deep-blue"
+              >
+                <Camera aria-hidden size={20} />
+              </button>
+            ) : (
+              <Button
+                ref={add}
+                type="button"
+                // Solid when disabled too: the drawing would show through.
+                className="gap-2 rounded-full bg-white px-4 text-ink hover:bg-white disabled:text-slate disabled:opacity-100"
+                disabled={disabled}
+                onClick={() => picker.current?.click()}
+              >
+                <Camera aria-hidden size={20} />
+                Add Photo
+              </Button>
+            )}
+            <IconLink
+              to={`/tanks/${tank._id}/edit`}
+              label="Edit Tank"
+              icon={Pencil}
+            />
+          </div>
+        </div>
+        {image ? (
+          <button
+            ref={view}
+            type="button"
+            aria-label={`View Photo of ${tank.name}`}
+            onClick={() => setViewing(tank.photoUrl!)}
+            // Two colours, so that one of them shows on any Photo.
+            className="relative block size-full outline-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border-4 focus-visible:after:border-deep-blue focus-visible:after:outline-2 focus-visible:after:-outline-offset-6 focus-visible:after:outline-white"
+          >
+            {image}
+          </button>
+        ) : (
+          <TankScene className="size-full" />
+        )}
+      </div>
+      {tank.photoUrl && open && (
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="button"
+            variant="secondary"
+            className="px-4"
+            disabled={disabled}
+            onClick={() => picker.current?.click()}
+          >
+            Replace Photo
+          </Button>
+          <Button
+            type="button"
+            variant="delete"
+            className="px-4"
+            disabled={disabled}
+            onClick={() => setDeleting(true)}
+          >
+            Delete Photo
+          </Button>
+        </div>
+      )}
+      {tank.photoUrl && !image && (
+        <p className="text-slate">The Photo couldn’t be loaded.</p>
+      )}
       {pending && <p role="status">{upload.step}</p>}
       {upload.outcome === "saved" && (
         <div
@@ -162,29 +283,17 @@ export function TankPhoto({
           if (file) save(file);
         }}
       />
-      <div className="flex flex-wrap gap-3">
-        <Button
-          ref={pick}
-          type="button"
-          variant="secondary"
-          className="px-4"
-          disabled={disabled}
-          onClick={() => picker.current?.click()}
-        >
-          {tank.photoUrl ? "Replace Photo" : "Add Photo"}
-        </Button>
-        {tank.photoUrl && (
-          <Button
-            type="button"
-            variant="delete"
-            className="px-4"
-            disabled={disabled}
-            onClick={() => setDeleting(true)}
-          >
-            Delete Photo
-          </Button>
-        )}
-      </div>
+      {viewing && (
+        <PhotoDialog
+          url={viewing}
+          name={tank.name}
+          onClose={() => {
+            setViewing(undefined);
+            // The Photo may have failed or gone behind the dialog.
+            (view.current ?? options.current ?? add.current)?.focus();
+          }}
+        />
+      )}
       {deleting && (
         <DeleteDialog
           path={`tanks/${tank._id}/photo`}
@@ -194,10 +303,14 @@ export function TankPhoto({
           onClose={() => {
             setDeleting(false);
             // An unconfirmed delete may have taken the button that opened this.
-            if (!tank.photoUrl) pick.current?.focus();
+            if (!tank.photoUrl) {
+              setOpen(false);
+              add.current?.focus();
+            }
           }}
           onComplete={() => {
             setDeleting(false);
+            setOpen(false);
             setDeleted(true);
             // An earlier upload's message or retry no longer applies.
             // A deletion that ends late must leave a newer upload pending.

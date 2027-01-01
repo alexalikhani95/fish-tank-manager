@@ -98,7 +98,7 @@
   }
   /* Focusing a control scrolls it, and the error below it, clear of the bar. */
   main:has([data-bottom-bar])
-    :is(a, button, input, select):not([data-bottom-bar] *) {
+    :is(a, button, input, select, [tabindex]):not([data-bottom-bar] *) {
     scroll-margin-bottom: calc(7.5rem + env(safe-area-inset-bottom));
   }
 }
