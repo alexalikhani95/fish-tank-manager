@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { session, useOnline } from "../client";
 import { ApiError } from "../session";
+import { TankScene } from "../components/tank-scene";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Label } from "../components/ui/label";
@@ -39,14 +40,15 @@ export function AuthForm({ signup }: { signup: boolean }) {
           : "Unable to connect. Your sign-in was not confirmed. Please try again.";
   return (
     <section>
+      <TankScene className="mb-6 h-44 w-full rounded-md" />
       <h1
         ref={title}
         tabIndex={-1}
-        className="mb-2 text-3xl font-semibold tracking-tight"
+        className="mb-2 text-3xl font-bold tracking-tight"
       >
         {signup ? "Create your User" : "Welcome back"}
       </h1>
-      <p className="mb-8 text-muted-foreground">
+      <p className="mb-8 text-slate">
         {signup
           ? "Set up the first User to start caring for your Tanks."
           : "Sign in to your aquarium log."}
@@ -63,7 +65,7 @@ export function AuthForm({ signup }: { signup: boolean }) {
             ref={feedback}
             tabIndex={-1}
             role="alert"
-            className="rounded-md border border-destructive p-4 text-destructive"
+            className="rounded-md border border-red p-4 text-red"
           >
             {message}
             {errors
@@ -94,7 +96,7 @@ export function AuthForm({ signup }: { signup: boolean }) {
             aria-describedby="email-error"
             className="min-h-12"
           />
-          <p id="email-error" className="text-sm text-destructive">
+          <p id="email-error" className="text-sm text-red">
             {errors
               .filter((e) => e.field === "email")
               .map((e) => e.message)
@@ -119,10 +121,10 @@ export function AuthForm({ signup }: { signup: boolean }) {
             aria-describedby="password-hint password-error"
             className="min-h-12"
           />
-          <p id="password-hint" className="text-sm text-muted-foreground">
+          <p id="password-hint" className="text-sm text-slate">
             12–256 characters. Spaces count exactly as typed.
           </p>
-          <p id="password-error" className="text-sm text-destructive">
+          <p id="password-error" className="text-sm text-red">
             {errors
               .filter((e) => e.field === "password")
               .map((e) => e.message)

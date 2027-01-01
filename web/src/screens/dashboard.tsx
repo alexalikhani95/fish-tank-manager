@@ -32,7 +32,10 @@ export function Dashboard() {
     <section>
       <Title>Your Tanks</Title>
       {removed && (
-        <p role="status" className="mb-6 rounded-md bg-muted p-4 break-words">
+        <p
+          role="status"
+          className="mb-6 rounded-md bg-pale-blue p-4 break-words"
+        >
           {removed.message}
         </p>
       )}
@@ -44,7 +47,7 @@ export function Dashboard() {
       ) : tanks.isError && !tanks.data ? (
         <Unavailable what="your Tanks" retry={() => void tanks.refetch()} />
       ) : shown.length === 0 ? (
-        <div className="rounded-md bg-muted p-4">
+        <div className="rounded-md bg-white p-4">
           <p className="font-semibold">No Tanks yet</p>
           <p>Add your first Tank to start its log.</p>
         </div>
@@ -54,7 +57,7 @@ export function Dashboard() {
             <li key={tank._id}>
               <Link
                 to={`/tanks/${tank._id}`}
-                className="flex flex-col items-start rounded-md border border-input bg-white p-4 no-underline"
+                className="flex flex-col items-start rounded-md border border-mist bg-white p-4 text-ink no-underline"
               >
                 <TankImage
                   tank={tank}
@@ -63,16 +66,16 @@ export function Dashboard() {
                   refetch={() => void tanks.refetch({ cancelRefetch: false })}
                   className="mb-3 h-40 w-full rounded-md object-cover"
                 />
-                <span className="w-full text-lg font-semibold break-words underline underline-offset-4">
+                <span className="w-full font-heading text-lg font-semibold break-words underline underline-offset-4">
                   {tank.name}
                 </span>
                 <span>{formatVolume(tank.volumeLitres, user.volumeUnit)}</span>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-sm text-slate">
                   {tank.lastWaterChangeAt
                     ? `Last water change: ${formatDayAgo(tank.lastWaterChangeAt)}`
                     : "No water changes yet."}
                 </span>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-sm text-slate">
                   {tank.lastWaterTestAt
                     ? `Last water test: ${formatDayAgo(tank.lastWaterTestAt)}`
                     : "No water tests yet."}

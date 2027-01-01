@@ -216,7 +216,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
             ref={feedback}
             tabIndex={-1}
             role="alert"
-            className="rounded-md border border-destructive p-4 text-destructive"
+            className="rounded-md border border-red p-4 text-red"
           >
             {serverErrors.length ? (
               "Check the highlighted fields."
@@ -310,7 +310,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
           </Link>
           <Button
             type="button"
-            className="border border-destructive bg-white text-destructive hover:bg-muted"
+            variant="delete"
             onClick={() => setDeleting(true)}
           >
             Delete Tank

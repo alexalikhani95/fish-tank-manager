@@ -45,7 +45,7 @@ function TankDetail({ tankId }: { tankId: string }) {
             <p
               key={message}
               role="status"
-              className="mb-6 rounded-md bg-muted p-4"
+              className="mb-6 rounded-md bg-pale-blue p-4"
             >
               {message}
             </p>
@@ -58,7 +58,7 @@ function TankDetail({ tankId }: { tankId: string }) {
       />
       <dl className="mb-6 space-y-3">
         <div>
-          <dt className="text-sm text-muted-foreground">Volume</dt>
+          <dt className="text-sm text-slate">Volume</dt>
           <dd className="m-0 text-lg">
             {formatVolume(tank.data.volumeLitres, user.volumeUnit)}
           </dd>
@@ -70,14 +70,14 @@ function TankDetail({ tankId }: { tankId: string }) {
           ([label, value]) =>
             value && (
               <div key={label}>
-                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dt className="text-sm text-slate">{label}</dt>
                 <dd className="m-0 text-lg break-words">{value}</dd>
               </div>
             ),
         )}
         {tank.data.fish.length > 0 && (
           <div>
-            <dt className="text-sm text-muted-foreground">Fish</dt>
+            <dt className="text-sm text-slate">Fish</dt>
             {tank.data.fish.map(({ name, count }, index) => (
               <dd key={index} className="m-0 text-lg break-words">
                 {name} × {count}
@@ -87,7 +87,7 @@ function TankDetail({ tankId }: { tankId: string }) {
         )}
         {tank.data.plants.length > 0 && (
           <div>
-            <dt className="text-sm text-muted-foreground">Plants</dt>
+            <dt className="text-sm text-slate">Plants</dt>
             {tank.data.plants.map(({ name }, index) => (
               <dd key={index} className="m-0 text-lg break-words">
                 {name}
@@ -96,13 +96,13 @@ function TankDetail({ tankId }: { tankId: string }) {
           </div>
         )}
         <div>
-          <dt className="text-sm text-muted-foreground">Last water change</dt>
+          <dt className="text-sm text-slate">Last water change</dt>
           <dd className="m-0 text-lg">
             {last ? formatDayAgo(last) : "None yet"}
           </dd>
         </div>
         <div>
-          <dt className="text-sm text-muted-foreground">Last water test</dt>
+          <dt className="text-sm text-slate">Last water test</dt>
           <dd className="m-0 text-lg">
             {tank.data.lastWaterTestAt
               ? formatDayAgo(tank.data.lastWaterTestAt)

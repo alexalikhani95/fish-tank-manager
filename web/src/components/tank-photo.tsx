@@ -97,9 +97,7 @@ export function TankPhoto({
         readAt={readAt}
         refetch={refetch}
         className="block max-h-96 max-w-full rounded-md"
-        fallback={
-          <p className="text-muted-foreground">The Photo couldn’t be loaded.</p>
-        }
+        fallback={<p className="text-slate">The Photo couldn’t be loaded.</p>}
       />
       {pending && <p role="status">{upload.step}</p>}
       {upload.outcome === "saved" && (
@@ -107,19 +105,19 @@ export function TankPhoto({
           ref={feedback}
           tabIndex={-1}
           role="status"
-          className="rounded-md bg-muted p-4"
+          className="rounded-md bg-pale-blue p-4"
         >
           Photo saved.
         </div>
       )}
       {deleted && <DeletedMessage>Photo deleted.</DeletedMessage>}
       {(unreadable || failed) && (
-        <div className="rounded-md border border-destructive p-4">
+        <div className="rounded-md border border-red p-4">
           <div
             ref={feedback}
             tabIndex={-1}
             role="alert"
-            className="space-y-3 text-destructive"
+            className="space-y-3 text-red"
           >
             {unreadable && (
               <p>
@@ -165,7 +163,8 @@ export function TankPhoto({
         <Button
           ref={pick}
           type="button"
-          className="border border-input bg-white px-4 text-foreground hover:bg-muted"
+          variant="secondary"
+          className="px-4"
           disabled={disabled}
           onClick={() => picker.current?.click()}
         >
@@ -174,7 +173,8 @@ export function TankPhoto({
         {tank.photoUrl && (
           <Button
             type="button"
-            className="border border-destructive bg-white px-4 text-destructive hover:bg-muted"
+            variant="delete"
+            className="px-4"
             disabled={disabled}
             onClick={() => setDeleting(true)}
           >

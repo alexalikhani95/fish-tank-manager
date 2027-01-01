@@ -1,33 +1,93 @@
 @import "tailwindcss";
+
+/* Latin only: the packages' own stylesheets would bundle every subset. */
+@font-face {
+  font-family: "Figtree Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300 900;
+  src: url(@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2)
+    format("woff2-variations");
+  unicode-range:
+    U+D, U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC,
+    U+300-301, U+303-304, U+308, U+2013-2014, U+2018-201A, U+201C-201E, U+2022,
+    U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: "Gabarito Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 900;
+  src: url(@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2)
+    format("woff2-variations");
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301,
+    U+303-304, U+308, U+323, U+2002, U+2009, U+200B, U+2013-2014, U+2018-201A,
+    U+201C-201E, U+2022, U+2026, U+202F, U+2039-203A, U+2044, U+20AC, U+2122,
+    U+2191, U+2193, U+2212;
+}
+
 @theme {
-  --color-background: #f5f7f3;
-  --color-foreground: #193c36;
-  --color-primary: #176b5b;
-  --color-primary-foreground: #ffffff;
-  --color-input: #aabcb3;
-  --color-ring: #176b5b;
-  --color-destructive: #a42727;
-  --color-muted: #e9efeb;
-  --color-muted-foreground: #52675e;
-  --color-accent: #e0ebe4;
-  --color-accent-foreground: #193c36;
-  --color-secondary: #e0ebe4;
-  --color-secondary-foreground: #193c36;
+  /* No Tailwind palette: only the colours below exist as utilities. */
+  --color-*: initial;
+  --color-deep-blue: #0b5fb8; /* also web/theme.ts */
+  --color-pale-blue: #dcebf7;
+  --color-ink: #10252d;
+  --color-slate: #4d646c;
+  --color-pebble: #71888f;
+  --color-mist: #d3dfe1;
+  --color-water: #eef4f5; /* also web/theme.ts */
+  --color-white: #ffffff;
+  --color-red: #b3271e;
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading:
+    "Gabarito Variable", "Figtree Variable", ui-sans-serif, system-ui,
+    sans-serif;
   --radius-md: 0.65rem;
 }
+
+/* Reading colours, step 1 (low) to 5 (high). Static: they are picked by value at
+   run time, so Tailwind cannot see which are used and would drop them. */
+@theme static {
+  --color-ammonia-1: #f5e34a;
+  --color-ammonia-2: #d9dd4b;
+  --color-ammonia-3: #a9cd4c;
+  --color-ammonia-4: #6bb04a;
+  --color-ammonia-5: #3b8a45;
+  --color-nitrite-1: #83c5ea;
+  --color-nitrite-2: #8b9fd6;
+  --color-nitrite-3: #8d7cc0;
+  --color-nitrite-4: #8a5aa8;
+  --color-nitrite-5: #7a3d93;
+  --color-nitrate-1: #f7e24a;
+  --color-nitrate-2: #f6b73c;
+  --color-nitrate-3: #f08a33;
+  --color-nitrate-4: #e2572e;
+  --color-nitrate-5: #b92f2c;
+  --color-ph-1: #f2d43f;
+  --color-ph-2: #c8cf52;
+  --color-ph-3: #7dbb6a;
+  --color-ph-4: #3f9f9a;
+  --color-ph-5: #2f74b5;
+}
+
 @layer base {
   body {
-    @apply m-0 bg-background text-foreground antialiased;
-    font-family: ui-sans-serif, system-ui, sans-serif;
+    @apply m-0 bg-water text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
   }
   button,
   input {
     font: inherit;
   }
   a {
-    @apply inline-flex min-h-11 items-center underline underline-offset-4;
+    @apply inline-flex min-h-11 items-center text-deep-blue underline underline-offset-4;
   }
   a:focus-visible {
-    @apply rounded outline-2 outline-offset-4 outline-ring;
+    @apply rounded outline-2 outline-offset-4 outline-deep-blue;
   }
 }

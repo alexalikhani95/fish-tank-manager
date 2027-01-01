@@ -20,7 +20,7 @@ export function Field({
         className="min-h-12"
         {...props}
       />
-      <p id={`${id}-error`} className="text-sm text-destructive">
+      <p id={`${id}-error`} className="text-sm text-red">
         {error}
       </p>
     </div>

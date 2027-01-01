@@ -12,7 +12,7 @@ export function DeletedMessage({ children }: { children: string }) {
       ref={focusOnMount}
       tabIndex={-1}
       role="status"
-      className="mb-4 rounded-md bg-muted p-4"
+      className="mb-4 rounded-md bg-pale-blue p-4"
     >
       {children}
     </p>
@@ -46,7 +46,7 @@ export function DeleteLogEntry({
           removed.{" "}
           <button
             type="button"
-            className="underline"
+            className="text-deep-blue underline"
             onClick={(event) => event.currentTarget.closest("dialog")?.close()}
           >
             Check the log

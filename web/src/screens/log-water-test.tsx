@@ -186,7 +186,7 @@ function WaterTestForm({
   return (
     <section>
       <Title>{original ? "Edit water test" : "Log water test"}</Title>
-      <p className="-mt-4 mb-6 break-words text-muted-foreground">{name}</p>
+      <p className="-mt-4 mb-6 break-words text-slate">{name}</p>
       <form
         noValidate
         className="space-y-5"
@@ -221,7 +221,7 @@ function WaterTestForm({
             ref={feedback}
             tabIndex={-1}
             role="alert"
-            className="rounded-md border border-destructive p-4 text-destructive"
+            className="rounded-md border border-red p-4 text-red"
           >
             {serverErrors.length ? (
               "Check the highlighted fields."
@@ -253,7 +253,7 @@ function WaterTestForm({
           <legend className="mb-3 font-semibold">
             Readings (enter at least one)
           </legend>
-          <p id="test-readings-error" className="text-sm text-destructive">
+          <p id="test-readings-error" className="text-sm text-red">
             {fieldError(
               "readings",
               entered.length === 0 && "Enter at least one Reading.",

@@ -33,7 +33,7 @@ export function WaterChangeLog({
     <>
       {message && <DeletedMessage>{message}</DeletedMessage>}
       {log.data.length === 0 ? (
-        <div className="rounded-md bg-muted p-4">
+        <div className="rounded-md bg-white p-4">
           <p className="font-semibold">No water changes yet.</p>
           <p>Use “Log water change” to record the first one.</p>
         </div>
@@ -44,14 +44,14 @@ export function WaterChangeLog({
             return (
               <li
                 key={change._id}
-                className="rounded-md border border-input bg-white p-4"
+                className="rounded-md border border-mist bg-white p-4"
               >
                 <p className="flex flex-wrap justify-between gap-x-4">
                   <span className="font-semibold">{formatDay(change.at)}</span>
                   <span>{replaced(change)}</span>
                 </p>
                 {change.note && (
-                  <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
+                  <p className="mt-1 break-words whitespace-pre-wrap text-slate">
                     {change.note}
                   </p>
                 )}
@@ -65,6 +65,7 @@ export function WaterChangeLog({
                   </Link>
                   <Button
                     type="button"
+                    variant="delete"
                     aria-label={`Delete water change: ${context}`}
                     onClick={() => {
                       setMessage("");

@@ -9,7 +9,7 @@ export function Title({ children }: { children: ReactNode }) {
     <h1
       ref={title}
       tabIndex={-1}
-      className="mb-6 text-3xl font-semibold tracking-tight break-words"
+      className="mb-6 text-3xl font-bold tracking-tight break-words"
     >
       {children}
     </h1>

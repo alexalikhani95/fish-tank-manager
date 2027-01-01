@@ -18,17 +18,16 @@ export function Shell({ user }: { user: User }) {
           Settings
         </Link>
         <Button
+          variant="secondary"
           onClick={() => logout.mutate()}
           disabled={!online || logout.isPending}
           className="ml-auto"
         >
           {logout.isPending ? "Signing out…" : "Sign out"}
         </Button>
-        <p className="w-full text-sm break-words text-muted-foreground">
-          {user.email}
-        </p>
+        <p className="w-full text-sm break-words text-slate">{user.email}</p>
         {logout.isError && (
-          <p role="alert" className="w-full text-destructive">
+          <p role="alert" className="w-full text-red">
             Sign-out was not confirmed. Please reconnect and try again.
           </p>
         )}

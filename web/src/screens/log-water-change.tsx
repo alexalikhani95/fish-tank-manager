@@ -146,7 +146,7 @@ function WaterChangeForm({
   return (
     <section>
       <Title>{original ? "Edit water change" : "Log water change"}</Title>
-      <p className="-mt-4 mb-6 break-words text-muted-foreground">{name}</p>
+      <p className="-mt-4 mb-6 break-words text-slate">{name}</p>
       <form
         noValidate
         onSubmit={(event) => {
@@ -178,7 +178,7 @@ function WaterChangeForm({
             ref={feedback}
             tabIndex={-1}
             role="alert"
-            className="rounded-md border border-destructive p-4 text-destructive"
+            className="rounded-md border border-red p-4 text-red"
           >
             {serverErrors.length ? (
               "Check the highlighted fields."

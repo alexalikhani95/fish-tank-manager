@@ -94,7 +94,7 @@ export function Settings() {
             ref={feedback}
             tabIndex={-1}
             role="alert"
-            className="rounded-md border border-destructive p-4 text-destructive"
+            className="rounded-md border border-red p-4 text-red"
           >
             {rejected
               ? `Your units were not saved. ${mutation.error.message}`
@@ -106,7 +106,7 @@ export function Settings() {
             ref={feedback}
             tabIndex={-1}
             role="status"
-            className="rounded-md bg-muted p-4"
+            className="rounded-md bg-pale-blue p-4"
           >
             Units saved.
           </p>
@@ -122,7 +122,7 @@ export function Settings() {
                 mutation.reset();
               }}
               disabled={mutation.isPending}
-              className="min-h-12 w-full rounded-md border border-input bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-ring"
+              className="min-h-12 w-full rounded-md border border-pebble bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-deep-blue"
             >
               {options.map(([value, text]) => (
                 <option key={value} value={value}>

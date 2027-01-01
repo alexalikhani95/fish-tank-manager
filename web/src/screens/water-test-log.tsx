@@ -52,7 +52,7 @@ export function WaterTestLog({ tankId }: { tankId: string }) {
     <>
       {message && <DeletedMessage>{message}</DeletedMessage>}
       {log.data.length === 0 ? (
-        <div className="rounded-md bg-muted p-4">
+        <div className="rounded-md bg-white p-4">
           <p className="font-semibold">No water tests yet.</p>
           <p>Use “Log water test” to record the first one.</p>
         </div>
@@ -64,7 +64,7 @@ export function WaterTestLog({ tankId }: { tankId: string }) {
               return (
                 <li
                   key={test._id}
-                  className="rounded-md border border-input bg-white p-4"
+                  className="rounded-md border border-mist bg-white p-4"
                 >
                   <p className="font-semibold">{formatDay(test.at)}</p>
                   <dl className="mt-2 space-y-1">
@@ -76,7 +76,7 @@ export function WaterTestLog({ tankId }: { tankId: string }) {
                     ))}
                   </dl>
                   {test.note && (
-                    <p className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
+                    <p className="mt-1 break-words whitespace-pre-wrap text-slate">
                       {test.note}
                     </p>
                   )}
@@ -90,6 +90,7 @@ export function WaterTestLog({ tankId }: { tankId: string }) {
                     </Link>
                     <Button
                       type="button"
+                      variant="delete"
                       aria-label={`Delete water test: ${context}`}
                       onClick={() => {
                         setMessage("");

@@ -30,16 +30,16 @@ function App() {
   }, [location.pathname, me.status]);
   return (
     <main className="mx-auto min-h-dvh w-full max-w-md px-5 py-10 sm:py-16">
-      <header className="mb-10 border-b border-input pb-6">
-        <p className="mb-2 text-xs font-bold tracking-[.18em] uppercase text-primary">
+      <header className="mb-10 border-b border-mist pb-6">
+        <p className="mb-2 text-xs font-bold tracking-[.18em] uppercase text-deep-blue">
           A little care, every day
         </p>
-        <p className="text-2xl font-semibold tracking-tight">
+        <p className="font-heading text-2xl font-bold tracking-tight">
           Fish Tank Manager
         </p>
       </header>
       {!online && (
-        <p role="status" className="mb-6 rounded-md bg-muted p-4">
+        <p role="status" className="mb-6 rounded-md bg-white p-4">
           You’re offline. Connect before trying again.
         </p>
       )}
@@ -47,11 +47,7 @@ function App() {
         <p role="status">Checking your sign-in…</p>
       ) : me.isError && me.data === undefined ? (
         <section>
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="mb-3 text-2xl font-semibold"
-          >
+          <h1 ref={heading} tabIndex={-1} className="mb-3 text-2xl font-bold">
             Unable to connect
           </h1>
           <p className="mb-6">
@@ -112,7 +108,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       )}
-      <footer className="mt-12 text-sm text-muted-foreground">
+      <footer className="mt-12 text-sm text-slate">
         Your aquarium, thoughtfully kept.
       </footer>
     </main>

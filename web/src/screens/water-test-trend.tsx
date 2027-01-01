@@ -73,7 +73,7 @@ export function WaterTestTrend({
           setSelection(parameter);
           onPick(parameter);
         }}
-        className="mb-4 min-h-11 w-full rounded-md border border-input bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-ring"
+        className="mb-4 min-h-11 w-full rounded-md border border-pebble bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-deep-blue"
       >
         {available.map((key) => (
           <option key={key} value={key}>
@@ -81,12 +81,12 @@ export function WaterTestTrend({
           </option>
         ))}
       </select>
-      <p className="mb-2 text-sm text-muted-foreground">
+      <p className="mb-2 text-sm text-slate">
         {label} ({unit})
       </p>
       <ResponsiveContainer width="100%" height={280} minWidth={0}>
         <LineChart data={points} margin={{ top: 12, right: 16, bottom: 8 }}>
-          <CartesianGrid stroke="var(--color-input)" strokeDasharray="3 3" />
+          <CartesianGrid stroke="var(--color-mist)" strokeDasharray="3 3" />
           <XAxis
             dataKey="at"
             tickFormatter={formatDay}
@@ -110,7 +110,7 @@ export function WaterTestTrend({
             dataKey="value"
             name={label}
             type="linear"
-            stroke="var(--color-primary)"
+            stroke="var(--color-ink)"
             strokeWidth={2}
             isAnimationActive={false}
             dot={({ cx, cy, payload }) => (
@@ -119,7 +119,7 @@ export function WaterTestTrend({
                 cx={cx}
                 cy={cy}
                 r={5}
-                fill="var(--color-primary)"
+                fill="var(--color-deep-blue)"
                 role="img"
                 aria-label={`${formatDay(payload.at)}: ${formatValue(payload.value)} ${unit}`}
               />

@@ -4,8 +4,6 @@ import { Button } from "./ui/button";
 import { Field } from "./field";
 
 const MAX_ROWS = 100; // The API's limit.
-const buttonStyle =
-  "min-h-12 border border-input bg-white text-foreground hover:bg-muted";
 
 const focus = (id: string) => document.getElementById(id)?.focus();
 
@@ -67,7 +65,8 @@ export function TankRows({
               id={rowId(kind, row.key, "remove")}
               aria-label={`Remove ${label}${row.name.trim() && `: ${row.name.trim()}`}`}
               // Level with the input beside it, below that input's label.
-              className={`${buttonStyle} mt-7`}
+              variant="secondary"
+              className="mt-7 min-h-12"
               disabled={disabled}
               onClick={() => {
                 const left = rows.filter((r) => r !== row);
@@ -82,16 +81,17 @@ export function TankRows({
           </div>
         );
       })}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm text-red">{error}</p>}
       {rows.length >= MAX_ROWS && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-slate">
           {MAX_ROWS} rows is the most a Tank can list.
         </p>
       )}
       <Button
         type="button"
         id={addId}
-        className={buttonStyle}
+        variant="secondary"
+        className="min-h-12"
         disabled={disabled || rows.length >= MAX_ROWS}
         onClick={() => {
           const row = newRow();
