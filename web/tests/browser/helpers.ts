@@ -74,6 +74,17 @@ export function api(page: Page, path: string, method = "GET", body?: object) {
   );
 }
 
+/** Open every History row's "More", which reveals its Edit and Delete. */
+export async function openMore(page: Page) {
+  const more = page.getByRole("button", { name: /^More for / });
+  await expect(more.first()).toBeVisible();
+  const closed = page.getByRole("button", {
+    name: /^More for /,
+    expanded: false,
+  });
+  while ((await closed.count()) > 0) await closed.first().click();
+}
+
 /** Nothing on the page overflows the screen sideways. */
 export const fits = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);

@@ -45,7 +45,9 @@ test("empty install: signup → Tank → logout → login → WaterChange → re
   const tankUrl = page.url();
   await page.reload();
   await expect(page.getByRole("heading", { name: "River Tank" })).toBeVisible();
-  await expect(page.getByText("No water changes yet.")).toBeVisible();
+  await expect(
+    page.getByText("No water changes or water tests yet."),
+  ).toBeVisible();
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(page.getByRole("link", { name: /^River Tank/ })).toBeVisible();
   const cookie = (await context.cookies()).find(
@@ -140,7 +142,7 @@ test("empty install: signup → Tank → logout → login → WaterChange → re
   expect((await save).status()).toBe(201);
   await expect(page).toHaveURL(tankUrl);
   await expect(page.getByRole("status")).toContainText("Water change saved.");
-  const log = page.getByRole("list", { name: "Water change log" });
+  const log = page.getByRole("list", { name: "History" });
   await expect(log.getByRole("listitem")).toHaveCount(1);
   await expect(log).toContainText("1 Nov 2026");
   await expect(log).toContainText("25% replaced");

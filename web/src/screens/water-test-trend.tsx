@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   CartesianGrid,
   Line,
@@ -8,13 +9,42 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { WaterTest } from "../client";
+import { waterTestsQuery, type WaterTest } from "../client";
 import { formatDay } from "../day";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
 import type { User } from "../session";
 import { fromCelsius } from "../temperature";
 
+// The Parameter last picked on a Trend, kept while an edit form replaces Tank
+// detail. Opening another Tank forgets it.
+let picked: { tankId: string; parameter: Parameter } | undefined;
+
+/** Nothing until the log has loaded with a WaterTest: History says why. */
 export function WaterTestTrend({
+  tankId,
+  temperatureUnit,
+}: {
+  tankId: string;
+  temperatureUnit: User["temperatureUnit"];
+}) {
+  const { data: tests } = useQuery(waterTestsQuery(tankId));
+  useEffect(() => {
+    if (picked?.tankId !== tankId) picked = undefined;
+  }, [tankId]);
+  if (!tests?.length) return null;
+  return (
+    <TrendChart
+      tests={tests}
+      temperatureUnit={temperatureUnit}
+      initial={picked?.tankId === tankId ? picked.parameter : undefined}
+      onPick={(parameter) => {
+        picked = { tankId, parameter };
+      }}
+    />
+  );
+}
+
+function TrendChart({
   tests,
   temperatureUnit,
   initial,

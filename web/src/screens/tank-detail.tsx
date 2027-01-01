@@ -3,13 +3,13 @@ import { Link, useLocation, useOutletContext, useParams } from "react-router";
 import { tankQuery } from "../client";
 import { isGone, type User } from "../session";
 import { formatDayAgo } from "../day";
-import { WaterTestLog } from "./water-test-log";
 import { formatVolume } from "../volume";
 import { TankError } from "../components/tank-error";
 import { TankPhoto } from "../components/tank-photo";
 import { Loading } from "../components/loading";
 import { Title } from "../components/title";
-import { WaterChangeLog } from "./water-change-log";
+import { TankHistory } from "./tank-history";
+import { WaterTestTrend } from "./water-test-trend";
 
 export function TankDetailRoute() {
   const { tankId = "" } = useParams();
@@ -135,10 +135,8 @@ function TankDetail({ tankId }: { tankId: string }) {
           Log water test
         </Link>
       </p>
-      <h2 className="mb-2 text-xl font-semibold">Water changes</h2>
-      <WaterChangeLog tankId={tankId} volumeLitres={tank.data.volumeLitres} />
-      <h2 className="mt-8 mb-2 text-xl font-semibold">Water tests</h2>
-      <WaterTestLog tankId={tankId} />
+      <WaterTestTrend tankId={tankId} temperatureUnit={user.temperatureUnit} />
+      <TankHistory tankId={tankId} volumeLitres={tank.data.volumeLitres} />
     </section>
   );
 }

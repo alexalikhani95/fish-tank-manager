@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { api, createTank, signIn, fits } from "./helpers";
+import { api, createTank, openMore, signIn, fits } from "./helpers";
 
 /** A calendar day relative to the browser's own today. */
 function day(page: Page, offset: number) {
@@ -41,11 +41,10 @@ test("saved units reach every screen without a reload, and stored values stay", 
   await expect(card).toContainText(/Last water change.+ \(12 days ago\)/);
   await expect(card).toContainText(/Last water test.+ \(yesterday\)/);
   await card.click();
-  const changes = page.getByRole("list", { name: "Water change log" });
-  const tests = page.getByRole("list", { name: "Water test log" });
+  const log = page.getByRole("list", { name: "History" });
   const summary = page.locator("dl").first();
-  await expect(changes).toContainText("25% replaced (25 L)");
-  await expect(tests).toContainText("25.0 °C");
+  await expect(log).toContainText(/25% replaced.+ \d{4}, 25 L/);
+  await expect(log).toContainText("25.0 °C");
   await expect(summary).toContainText("(12 days ago)");
   await expect(summary).toContainText("(yesterday)");
 
@@ -77,12 +76,13 @@ test("saved units reach every screen without a reload, and stored values stay", 
   await expect(card).toContainText("26 US gal");
   await card.click();
   await expect(summary).toContainText("26 US gal");
-  await expect(changes).toContainText("25% replaced (6.6 US gal)");
-  await expect(tests).toContainText("77.0 °F");
+  await expect(log).toContainText(/25% replaced.+ \d{4}, 6.6 US gal/);
+  await expect(log).toContainText("77.0 °F");
   await expect(
     page.getByRole("region", { name: "Water test trend" }),
   ).toContainText("Temperature (°F)");
-  await changes.getByRole("button", { name: /^Delete water change/ }).click();
+  await openMore(page);
+  await log.getByRole("button", { name: /^Delete water change/ }).click();
   await expect(page.getByRole("dialog")).toContainText(
     "25% replaced (6.6 US gal)",
   );

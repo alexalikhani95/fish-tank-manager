@@ -85,7 +85,9 @@ test("Add Tank in a UK-gallon preference: field errors, unconfirmed create, Tank
   await expect(page.getByText("10 UK gal", { exact: true })).toBeVisible();
   // Switching straight from one Tank to another never shows the first Tank's data.
   const riverPath = `/tanks/${riverId}`;
-  await expect(page.getByText("No water changes yet.")).toBeVisible();
+  await expect(
+    page.getByText("No water changes or water tests yet."),
+  ).toBeVisible();
   await page.evaluate((riverPath) => {
     const w = window as unknown as { leaked: string[] };
     w.leaked = [];

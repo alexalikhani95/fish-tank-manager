@@ -34,6 +34,12 @@ Things built once that will be built again. Copy the files, change what's listed
 - **Change:** `path`, `label`, the warning, what `refresh` refetches and what `onComplete` shows.
 - **Keep:** the `unconfirmed` text must say what may already be gone. Never refetch something just deleted; leave the screen first, then drop its queries, as `web/src/screens/dashboard.tsx` does.
 
+## Showing a Reading with its colour
+
+- **Copy:** the `dl` in `web/src/screens/tank-history.tsx`, with `readingStep` and `formatReading` from `web/src/reading.ts`.
+- **Change:** the marker's size and shape.
+- **Keep:** pass the canonical value, not the displayed one. Set the colour with `style` (`var(--color-nitrate-3)`), since a class name built at run time is never generated. Always show the number beside it; the marker is hidden from assistive technology.
+
 ## Edit form that sends only what changed
 
 - **Copy:** `web/src/screens/tank-form.tsx` (`same`, `patch`, `unconfirmed`) and the exact-body tests in `web/tests/browser/tank-edit.spec.ts`.
