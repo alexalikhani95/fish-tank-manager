@@ -47,3 +47,9 @@ VERDICT ponytail blockers=0 total=2 file=tickets/ui-refresh/checks/ponytail.md
 review fixes and screenshots · sonnet · 133474 · 7db7c6f
 visual fixes · sonnet · 92531 · 518d8f1
 full suite on 518d8f1 · all green (124 API, 26 frontend, 32 script, 79 Chromium); coordinator compared every screen at 320, 390 and 1280 with the mockups
+PR 26 · CI green on 2b71d40
+PR review 1 · opus · 338591
+VERDICT pr-review-1 blockers=0 total=4 file=tickets/ui-refresh/checks/pr-review-1.md
+naive-user · opus · 143358
+VERDICT naive-user blockers=0 total=10 file=qa/naive-user/fish-tank-manager/findings/2027-01-01.md
+note · relayed from the user's side chat: fix naive-user F2 (Back after a save reopens the form) before merging; not approval to merge
