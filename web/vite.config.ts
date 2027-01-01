@@ -31,8 +31,8 @@ export default defineConfig(({ mode }) => ({
       transformIndexHtml: (html) => html.replace("%THEME_COLOR%", themeColor),
     },
     VitePWA({
-      // A new worker waits until every window of the app is closed: no reload
-      // can interrupt an entry. The new version runs on the next cold open.
+      // A new worker waits until the User accepts it (UpdatePrompt) or every
+      // window of the app is closed: no reload can interrupt an entry.
       registerType: "prompt",
       includeAssets: ["apple-touch-icon.png"],
       manifest: {
