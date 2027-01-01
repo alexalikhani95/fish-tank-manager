@@ -45,8 +45,10 @@ test("empty install: signup → Tank → logout → login → WaterChange → re
   const tankUrl = page.url();
   await page.reload();
   await expect(page.getByRole("heading", { name: "River Tank" })).toBeVisible();
-  await expect(page.getByText("No water changes yet.")).toBeVisible();
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await expect(
+    page.getByText("No water changes or water tests yet."),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(page.getByRole("link", { name: /^River Tank/ })).toBeVisible();
   const cookie = (await context.cookies()).find(
     (cookie) => cookie.name === "token",
@@ -68,6 +70,7 @@ test("empty install: signup → Tank → logout → login → WaterChange → re
   await expect(page.getByRole("heading", { name: "Your Tanks" })).toBeVisible();
   await page.goto("/signup");
   await expect(page).toHaveURL("http://localhost:4173/");
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/login$/);
   expect(
@@ -139,7 +142,7 @@ test("empty install: signup → Tank → logout → login → WaterChange → re
   expect((await save).status()).toBe(201);
   await expect(page).toHaveURL(tankUrl);
   await expect(page.getByRole("status")).toContainText("Water change saved.");
-  const log = page.getByRole("list", { name: "Water change log" });
+  const log = page.getByRole("list", { name: "History" });
   await expect(log.getByRole("listitem")).toHaveCount(1);
   await expect(log).toContainText("1 Nov 2026");
   await expect(log).toContainText("25% replaced");
@@ -149,24 +152,24 @@ test("empty install: signup → Tank → logout → login → WaterChange → re
   ).toContainText("1 Nov 2026");
   await page.reload();
   await expect(log).toContainText("25% replaced");
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(page.getByRole("link", { name: /^River Tank/ })).toContainText(
-    "Last water change: 1 Nov 2026",
+    "Last water change1 Nov 2026",
   );
   await page.reload();
   await expect(page.getByRole("link", { name: /^River Tank/ })).toContainText(
-    "Last water change: 1 Nov 2026",
+    "Last water change1 Nov 2026",
   );
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   expect(await fits(page)).toBe(true);
   await page.route("**/api/v1/auth/logout", (route) =>
     route.fulfill({ status: 503 }),
   );
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(
     "Sign-out was not confirmed",
   );
-  await expect(page.getByRole("heading", { name: "Your Tanks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await page.unroute("**/api/v1/auth/logout");
   await context.clearCookies();
   await page.reload();

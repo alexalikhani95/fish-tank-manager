@@ -4,7 +4,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
-import { themeColor } from "./theme.ts";
+import { backgroundColor, themeColor } from "./theme.ts";
 
 const proxy = {
   "/api": { target: process.env.API_PROXY_TARGET ?? "http://127.0.0.1:3333" },
@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => ({
         start_url: "/",
         scope: "/",
         display: "standalone",
-        background_color: themeColor,
+        background_color: backgroundColor,
         theme_color: themeColor,
         icons: [
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
@@ -58,6 +58,7 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         // Precache the public shell only. No runtimeCaching: API responses,
         // credentials and writes always go to the network.
+        globPatterns: ["**/*.{js,css,html,woff2}"], // the default has no fonts
         navigateFallback: "index.html",
         navigateFallbackDenylist: [/^\/api(\/|\?|$)/],
       },

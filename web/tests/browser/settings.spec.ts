@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { api, createTank, signIn, fits } from "./helpers";
+import { api, createTank, openMore, signIn, fits } from "./helpers";
 
 /** A calendar day relative to the browser's own today. */
 function day(page: Page, offset: number) {
@@ -10,6 +10,10 @@ function day(page: Page, offset: number) {
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }, offset);
 }
+
+/** One unit choice, by its label. */
+const choice = (page: Page) => (name: string) =>
+  page.getByRole("radio", { name, exact: true });
 
 // The User is shared with the other specs.
 test.afterEach(async ({ page, context }) => {
@@ -34,52 +38,61 @@ test("saved units reach every screen without a reload, and stored values stay", 
   await page.goto("/");
   const card = page.getByRole("link", { name: /^Units Tank/ });
   await expect(card).toContainText("100 L");
-  await expect(card).toContainText(/Last water change: .+ \(12 days ago\)/);
-  await expect(card).toContainText(/Last water test: .+ \(yesterday\)/);
+  await expect(card).toContainText(/Last water change.+ \(12 days ago\)/);
+  await expect(card).toContainText(/Last water test.+ \(yesterday\)/);
   await card.click();
-  const changes = page.getByRole("list", { name: "Water change log" });
-  const tests = page.getByRole("list", { name: "Water test log" });
+  const log = page.getByRole("list", { name: "History" });
   const summary = page.locator("dl").first();
-  await expect(changes).toContainText("25% replaced (25 L)");
-  await expect(tests).toContainText("25.0 °C");
+  await expect(log).toContainText(/25% replaced.+ \d{4}, 25 L/);
+  await expect(log).toContainText("25.0 °C");
   await expect(summary).toContainText("(12 days ago)");
-  await expect(summary).toContainText("(yesterday)");
+  await expect(
+    page.getByRole("region", { name: "Latest water test" }),
+  ).toContainText("(yesterday)");
 
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeFocused();
-  const volume = page.getByLabel("Volume unit");
-  const temperature = page.getByLabel("Temperature unit");
+  const unit = choice(page);
   const save = page.getByRole("button", { name: "Save units" });
-  await expect(volume).toHaveValue("L");
-  await expect(temperature).toHaveValue("C");
+  await expect(
+    page.getByRole("group", { name: "Volume unit" }).getByRole("radio"),
+  ).toHaveCount(3);
+  await expect(
+    page.getByRole("group", { name: "Temperature unit" }).getByRole("radio"),
+  ).toHaveCount(2);
+  await expect(unit("Litres")).toBeChecked();
+  await expect(unit("°C")).toBeChecked();
   await expect(save).toBeDisabled();
-  await volume.selectOption("usGal");
-  await volume.selectOption("L");
+  await unit("US gallons").check();
+  await unit("Litres").check();
   await expect(save).toBeDisabled();
-  await volume.selectOption("usGal");
-  await temperature.selectOption("F");
+  await unit("US gallons").check();
+  await unit("°F").check();
   await save.click();
   await expect(page.getByRole("status")).toHaveText("Units saved.");
   await expect(page.getByRole("status")).toBeFocused();
   await expect(save).toBeDisabled();
 
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(card).toContainText("26 US gal");
   await card.click();
   await expect(summary).toContainText("26 US gal");
-  await expect(changes).toContainText("25% replaced (6.6 US gal)");
-  await expect(tests).toContainText("77.0 °F");
+  await expect(log).toContainText(/25% replaced.+ \d{4}, 6.6 US gal/);
+  await expect(log).toContainText("77.0 °F");
   await expect(
     page.getByRole("region", { name: "Water test trend" }),
   ).toContainText("Temperature (°F)");
-  await changes.getByRole("button", { name: /^Delete water change/ }).click();
+  await openMore(page);
+  await log.getByRole("button", { name: /^Delete water change/ }).click();
   await expect(page.getByRole("dialog")).toContainText(
     "25% replaced (6.6 US gal)",
   );
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Log water test", exact: true }).click();
   await expect(page.getByLabel("Temperature (°F)")).toBeVisible();
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Tank" }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await page.getByRole("link", { name: "Add Tank" }).click();
   await expect(page.getByLabel("Volume (US gal)")).toBeVisible();
 
@@ -96,14 +109,13 @@ test("Settings keeps the choice when offline, pending, failed or unconfirmed", a
 }) => {
   await signIn(page);
   await page.goto("/settings");
-  const volume = page.getByLabel("Volume unit");
-  const temperature = page.getByLabel("Temperature unit");
+  const unit = choice(page);
   const save = page.getByRole("button", { name: "Save units" });
   let patches = 0;
   page.on("request", (request) => {
     if (request.method() === "PATCH") patches++;
   });
-  await volume.selectOption("ukGal");
+  await unit("UK gallons").check();
   await context.setOffline(true);
   await expect(save).toBeDisabled();
   await context.setOffline(false);
@@ -123,7 +135,7 @@ test("Settings keeps the choice when offline, pending, failed or unconfirmed", a
     "Your units were not saved. Not a unit",
   );
   await expect(page.getByRole("alert")).toBeFocused();
-  await expect(volume).toHaveValue("ukGal");
+  await expect(unit("UK gallons")).toBeChecked();
   await page.unrouteAll();
 
   // A double-click sends one request; its reply is then lost.
@@ -141,16 +153,16 @@ test("Settings keeps the choice when offline, pending, failed or unconfirmed", a
   patches = 0;
   await save.dblclick();
   await expect(page.getByRole("button", { name: "Saving…" })).toBeDisabled();
-  await expect(volume).toBeDisabled();
-  await expect(temperature).toBeDisabled();
+  await expect(unit("UK gallons")).toBeDisabled();
+  await expect(unit("°C")).toBeDisabled();
   release();
   await expect(page.getByRole("alert")).toContainText("not confirmed as saved");
   expect(patches).toBe(1);
-  await expect(volume).toHaveValue("ukGal");
+  await expect(unit("UK gallons")).toBeChecked();
   await page.unrouteAll();
 
   // The server may hold either choice, so the first one can be sent again.
-  await volume.selectOption("L");
+  await unit("Litres").check();
   await expect(save).toBeEnabled();
   await save.click();
   await expect(page.getByRole("status")).toHaveText("Units saved.");

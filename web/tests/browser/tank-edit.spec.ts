@@ -1,5 +1,21 @@
-import { expect, test, type Page } from "@playwright/test";
-import { api, createTank, openInApp, refocus, signIn, fits } from "./helpers";
+import {
+  expect,
+  test,
+  type Page,
+  type Request,
+  type Route,
+} from "@playwright/test";
+import {
+  api,
+  createTank,
+  email,
+  fits,
+  hold,
+  openInApp,
+  password,
+  refocus,
+  signIn,
+} from "./helpers";
 
 // The User is shared with the other specs.
 test.afterEach(async ({ page, context }) => {
@@ -108,7 +124,7 @@ test("editing sends only what changed, checks each field and shows brand and mod
     brand: "",
     model: "Flex",
   });
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(page.getByRole("link", { name: /^Renamed Tank/ })).toBeVisible();
 });
 
@@ -258,7 +274,7 @@ test("deleting a Tank asks first, sends one request and leaves other Tanks alone
   await expect(page.getByRole("heading", { name: "Your Tanks" })).toBeFocused();
   await expect(page.getByText("Going Tank deleted.")).toBeVisible();
   await expect(page.getByRole("link", { name: /^Staying Tank/ })).toContainText(
-    "Last water change: 2 Nov 2026",
+    "Last water change2 Nov 2026",
   );
   await expect(page.getByRole("link", { name: /^Going Tank/ })).toHaveCount(0);
   expect(writes).toHaveLength(1);
@@ -363,9 +379,15 @@ test("Fish and Plants are added, edited and removed by keyboard", async ({
   await press("Enter");
   await expect(fishName(1)).toBeFocused();
   await type("Neon tetra");
+  const step = (name: string) =>
+    page.getByRole("button", { name: `${name} Fish 1: Neon tetra` });
+  await press("Tab");
+  await expect(step("Decrease")).toBeFocused();
   await press("Tab");
   await expect(fishCount(1)).toBeFocused();
   await type("6");
+  await press("Tab");
+  await expect(step("Increase")).toBeFocused();
   await press("Tab");
   await expect(remove("Fish 1: Neon tetra")).toBeFocused();
   await press("Tab");
@@ -374,6 +396,8 @@ test("Fish and Plants are added, edited and removed by keyboard", async ({
   await expect(fishName(2)).toBeFocused();
   await type(` ${"f".repeat(80)} `);
   await press("Tab");
+  await press("Tab"); // past its minus button
+  await expect(fishCount(2)).toBeFocused();
   await type("9999");
   await addPlant.focus();
   await press("Enter");
@@ -394,7 +418,7 @@ test("Fish and Plants are added, edited and removed by keyboard", async ({
     ],
     plants: [{ name: "Anubias" }],
   });
-  const summary = page.locator("dl").first();
+  const summary = page.locator("dl", { hasText: "Plants" });
   await expect(summary).toContainText(
     `FishNeon tetra × 6${"f".repeat(80)} × 9999PlantsAnubias`,
   );
@@ -439,8 +463,8 @@ test("Fish and Plants are added, edited and removed by keyboard", async ({
   await save.click();
   await expect(page.getByText("Tank saved.")).toBeVisible();
   expect(writes[2].body).toEqual({ fish: [], plants: [] });
-  await expect(summary).not.toContainText("Fish");
-  await expect(summary).not.toContainText("Plants");
+  await expect(page.getByText("Fish", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Plants", { exact: true })).toHaveCount(0);
 });
 
 test("Fish and Plant errors land on their own rows, and stay there", async ({
@@ -534,6 +558,56 @@ test("Fish and Plant errors land on their own rows, and stay there", async ({
   });
 });
 
+test("count buttons step whole Fish counts from 1 to 9999", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/tanks/new");
+  const { addFish, fishName, fishCount } = rows(page);
+  await addFish.click();
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const fewer = button("Decrease Fish 1");
+  const more = button("Increase Fish 1");
+  // Empty: plus gives 1, minus does nothing.
+  await expect(fewer).toBeDisabled();
+  await more.click();
+  await expect(fishCount(1)).toHaveValue("1");
+  await expect(fewer).toBeDisabled();
+  await more.click();
+  await expect(fishCount(1)).toHaveValue("2");
+  // Reaching 1 by keyboard keeps focus on the button, which then does nothing.
+  await fewer.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+  await expect(fishCount(1)).toHaveValue("1");
+  await expect(fewer).toBeFocused();
+  for (const invalid of ["0", "1.5", "10000", "six"]) {
+    await fishCount(1).fill(invalid);
+    await expect(fewer).toBeDisabled();
+    await more.click();
+    await expect(fishCount(1)).toHaveValue("1");
+  }
+  await fishCount(1).fill(" 09998 ");
+  await more.click();
+  await expect(fishCount(1)).toHaveValue("9999");
+  await expect(more).toBeDisabled();
+  await fewer.click();
+  await expect(fishCount(1)).toHaveValue("9998");
+
+  // A long name leaves the row's controls on the screen, and 44px to press.
+  await fishName(1).fill("w".repeat(80));
+  for (const name of ["Decrease", "Increase", "Remove"]) {
+    const box = (await button(
+      `${name} Fish 1: ${"w".repeat(80)}`,
+    ).boundingBox())!;
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+  expect(await fits(page)).toBe(true);
+});
+
 test("a list stops at 100 rows", async ({ page }) => {
   await signIn(page);
   const id = await createTank(page, "Full Tank", 40);
@@ -549,6 +623,7 @@ test("a list stops at 100 rows", async ({ page }) => {
   await expect(
     page.getByText("100 rows is the most a Tank can list."),
   ).toBeVisible();
+  expect(await fits(page)).toBe(true);
   await remove("Plant 100").click();
   await expect(addPlant).toBeEnabled();
 });
@@ -586,4 +661,472 @@ test("a Tank edit compares with the values first shown, not a background refetch
   expect((await patch).postDataJSON()).toEqual({ name: "Renamed" });
   await expect(page.getByText("Tank saved.")).toBeVisible();
   expect(await api(page, `tanks/${id}`)).toMatchObject(elsewhere);
+});
+
+const addTank = (page: Page) =>
+  page.getByRole("link", { name: "Add Tank" }).click();
+const toDashboard = (page: Page) =>
+  page.getByRole("link", { name: "Back to Dashboard" }).click();
+
+test("Add Tank keeps what was typed until Cancel or a confirmed save", async ({
+  page,
+}) => {
+  await signIn(page);
+  await addTank(page);
+  const { name, volume, brand, model } = form(page);
+  const { addFish, addPlant, fishName, fishCount, plantName } = rows(page);
+  const create = page.getByRole("button", { name: "Create Tank" });
+  await name.fill(" Draft Tank");
+  await volume.fill("080.50");
+  await brand.fill("Juwel");
+  await model.fill("Rio");
+  await addFish.click();
+  await fishName(1).fill("Guppy");
+  await fishCount(1).fill("six");
+  await addPlant.click();
+  await plantName(1).fill("Moss");
+  await create.click();
+  await expect(fishCount(1)).toHaveAttribute("aria-invalid", "true");
+
+  await toDashboard(page);
+  await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await page.goBack();
+  await addTank(page);
+  const typed = async () => {
+    await expect(name).toHaveValue(" Draft Tank");
+    await expect(volume).toHaveValue("080.50");
+    await expect(brand).toHaveValue("Juwel");
+    await expect(model).toHaveValue("Rio");
+    await expect(fishName(1)).toHaveValue("Guppy");
+    await expect(fishCount(1)).toHaveValue("six");
+    await expect(plantName(1)).toHaveValue("Moss");
+  };
+  await typed();
+  // Field errors are not kept.
+  await expect(fishCount(1)).toHaveAttribute("aria-invalid", "false");
+
+  const empty = async () => {
+    await expect(name).toHaveValue("");
+    await expect(volume).toHaveValue("");
+    await expect(fishName(1)).toHaveCount(0);
+  };
+  await page.getByRole("link", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your Tanks" })).toBeFocused();
+  await addTank(page);
+  await empty();
+
+  await name.fill("Drafted Tank");
+  await volume.fill("40");
+  await create.click();
+  await expect(
+    page.getByRole("heading", { name: "Drafted Tank" }),
+  ).toBeVisible();
+  await toDashboard(page);
+  await addTank(page);
+  await empty();
+});
+
+/** To another Tank form without a reload, which would lose the drafts. */
+const openEdit = (page: Page, id: string) =>
+  openInApp(page, `/tanks/${id}/edit`);
+
+/** Change a unit in Settings, as the User would. */
+async function chooseVolumeUnit(page: Page, label: string) {
+  await openInApp(page, "/settings");
+  await page.getByRole("radio", { name: label }).check();
+  await page.getByRole("button", { name: "Save units" }).click();
+  await expect(page.getByText("Units saved.")).toBeVisible();
+}
+
+async function signOutAndIn(page: Page) {
+  await openInApp(page, "/settings");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signInAgain(page);
+}
+
+/** Through the form: a reload would clear the drafts by itself. */
+async function signInAgain(page: Page) {
+  await expect(
+    page.getByRole("heading", { name: "Welcome back" }),
+  ).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Your Tanks" })).toBeVisible();
+}
+
+test("each Tank being edited keeps its own draft, over the values it started from", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await signIn(page);
+  const one = await createTank(page, "Draft One", 40);
+  const two = await createTank(page, "Draft Two", 60);
+  await page.goto(`/tanks/${one}/edit`);
+  const { name, volume, brand, save } = form(page);
+  await brand.fill("Fluval");
+  await openEdit(page, two);
+  await expect(name).toHaveValue("Draft Two");
+  await expect(brand).toHaveValue("");
+  await volume.fill("nonsense");
+  await openEdit(page, one);
+  await expect(name).toHaveValue("Draft One");
+  await expect(brand).toHaveValue("Fluval");
+  await page.getByRole("link", { name: "Back to Tank" }).click();
+  await expect(page.getByRole("heading", { name: "Draft One" })).toBeVisible();
+  // Kept however long the User is away, and while the Tank is refetched.
+  await api(page, `tanks/${one}`, "PATCH", { model: "Elsewhere" });
+  await page.clock.fastForward("20:00");
+  await openEdit(page, two);
+  await expect(volume).toHaveValue("nonsense");
+  await openEdit(page, one);
+  await expect(brand).toHaveValue("Fluval");
+  const writes = writesOf(page);
+  await save.click();
+  await expect(page.getByText("Tank saved.")).toBeVisible();
+  expect(writes).toEqual([{ method: "PATCH", body: { brand: "Fluval" } }]);
+
+  // Typed back to what it was: no draft, so the next visit shows the latest Tank.
+  await openEdit(page, two);
+  await volume.fill("60.0");
+  await expect(save).toBeDisabled();
+  await openInApp(page, "/");
+  await api(page, `tanks/${two}`, "PATCH", { volumeLitres: 75 });
+  await openEdit(page, two);
+  await expect(volume).toHaveValue("75");
+
+  await brand.fill("Discarded");
+  await page.getByRole("link", { name: "Cancel", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Draft Two" })).toBeVisible();
+  await openEdit(page, two);
+  await expect(brand).toHaveValue("");
+});
+
+test("a typed Volume keeps its unit, and an untouched one follows Settings", async ({
+  page,
+}) => {
+  await signIn(page);
+  const typed = await createTank(page, "Typed Volume Tank", 40);
+  const untouched = await createTank(page, "Untouched Volume Tank", 45.4609);
+  const { name, volume, save } = form(page);
+  const litres = page.getByLabel("Volume (L)");
+  const gallons = page.getByLabel("Volume (UK gal)");
+  await openEdit(page, typed);
+  await volume.fill("50");
+  await openEdit(page, untouched);
+  await expect(volume).toHaveValue("45.4609");
+  await name.fill("Renamed Volume Tank");
+  await openInApp(page, "/tanks/new");
+  await name.fill("No Volume yet");
+
+  await chooseVolumeUnit(page, "UK gallons");
+  await openInApp(page, "/tanks/new");
+  await expect(name).toHaveValue("No Volume yet");
+  await expect(gallons).toHaveValue("");
+  await gallons.fill("12");
+  await openEdit(page, typed);
+  await expect(litres).toHaveValue("50");
+  await openEdit(page, untouched);
+  await expect(name).toHaveValue("Renamed Volume Tank");
+  await expect(gallons).toHaveValue("10");
+  const writes = writesOf(page);
+  await save.click();
+  await expect(page.getByText("Tank saved.")).toBeVisible();
+  expect(writes[0].body).toEqual({ name: "Renamed Volume Tank" });
+
+  await chooseVolumeUnit(page, "Litres");
+  await openInApp(page, "/tanks/new");
+  await expect(gallons).toHaveValue("12");
+  await page.getByRole("button", { name: "Create Tank" }).click();
+  await expect(
+    page.getByRole("heading", { name: "No Volume yet" }),
+  ).toBeVisible();
+  expect(writes.at(-1)!.body).toMatchObject({
+    volumeLitres: expect.closeTo(54.55308, 10),
+  });
+});
+
+test("a draft remembers an unconfirmed save, even when typed back to the old values", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Unsure Tank", 40);
+  const url = `**/api/v1/tanks/${id}`;
+  await openEdit(page, id);
+  const { name, save } = form(page);
+  await name.fill("Sure Tank");
+  await loseReply(page, url, "PATCH");
+  await save.click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("not confirmed as saved");
+  await page.unroute(url);
+  await name.fill("Unsure Tank");
+  await alert.getByRole("link", { name: "check the Tank" }).click();
+  await expect(page.getByRole("heading", { name: "Sure Tank" })).toBeVisible();
+  await openEdit(page, id);
+  await expect(name).toHaveValue("Unsure Tank");
+  await expect(alert).toContainText("not confirmed as saved");
+  const writes = writesOf(page);
+  await save.click();
+  await expect(page.getByText("Tank saved.")).toBeVisible();
+  expect(writes[0].body).toEqual({
+    name: "Unsure Tank",
+    volumeLitres: 40,
+    brand: "",
+    model: "",
+    fish: [],
+    plants: [],
+  });
+  await openEdit(page, id);
+  await expect(name).toHaveValue("Unsure Tank");
+  await expect(alert).toHaveCount(0);
+});
+
+test("an unconfirmed Add Tank draft returns with its warning", async ({
+  page,
+}) => {
+  await signIn(page);
+  await addTank(page);
+  const { name, volume } = form(page);
+  await name.fill("Maybe Tank");
+  await volume.fill("40");
+  await loseReply(page, "**/api/v1/tanks", "POST");
+  await page.getByRole("button", { name: "Create Tank" }).click();
+  const alert = page.getByRole("alert");
+  await expect(alert).toContainText("added twice");
+  await toDashboard(page);
+  await addTank(page);
+  await expect(name).toHaveValue("Maybe Tank");
+  await expect(alert).toContainText("added twice");
+});
+
+test("drafts go when the User signs out or the sign-in expires", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Private Tank", 40);
+  const { name, brand } = form(page);
+  const fill = async () => {
+    await openInApp(page, "/tanks/new");
+    await name.fill("Private draft");
+    await openEdit(page, id);
+    await brand.fill("Private brand");
+  };
+  const expectNone = async () => {
+    await openInApp(page, "/tanks/new");
+    await expect(page.getByRole("heading", { name: "Add Tank" })).toBeVisible();
+    await expect(name).toHaveValue("");
+    await openEdit(page, id);
+    await expect(name).toHaveValue("Private Tank");
+    await expect(brand).toHaveValue("");
+  };
+  await fill();
+  await signOutAndIn(page);
+  await expectNone();
+
+  await fill();
+  const url = `**/api/v1/tanks/${id}`;
+  await page.route(url, (route) =>
+    route.fulfill({ status: 401, json: { message: "unauthorized" } }),
+  );
+  await page.getByRole("button", { name: "Save Tank" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Welcome back" }),
+  ).toBeVisible();
+  await page.unroute(url);
+  await signInAgain(page);
+  await expectNone();
+});
+
+test("a save still going at sign-out leaves no draft behind, nor touches a new one", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Signed out Tank", 40);
+  const { name, brand, save } = form(page);
+  for (const fails of [false, true]) {
+    await openEdit(page, id);
+    await brand.fill("Before sign-out");
+    const url = `**/api/v1/tanks/${id}`;
+    const release = await hold(page, url, "PATCH", (route) =>
+      fails ? route.abort("failed") : route.fulfill({ json: {} }),
+    );
+    await save.click();
+    await expect(page.getByRole("button", { name: "Saving…" })).toBeVisible();
+    await signOutAndIn(page);
+    const patch = (request: Request) => request.method() === "PATCH";
+    const end = fails
+      ? page.waitForEvent("requestfailed", patch)
+      : page.waitForEvent("requestfinished", patch);
+    // One Tank's form was sent; the other User's typing is in the same place.
+    await openEdit(page, id);
+    await expect(brand).toHaveValue("");
+    await brand.fill("After sign-in");
+    release();
+    await end;
+    await page.waitForTimeout(300); // for a wrong write to happen
+    await expect(
+      page.getByRole("heading", { name: "Edit Tank" }),
+    ).toBeVisible();
+    await openInApp(page, "/");
+    await openEdit(page, id);
+    await expect(name).toHaveValue("Signed out Tank");
+    await expect(brand).toHaveValue("After sign-in");
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    await page.unroute(url);
+    await page.getByRole("link", { name: "Cancel", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Signed out Tank" }),
+    ).toBeVisible();
+  }
+});
+
+test("the draft of a Tank deleted elsewhere is dropped", async ({ page }) => {
+  await signIn(page);
+  const id = await createTank(page, "Vanished Tank", 40);
+  await openEdit(page, id);
+  const { brand } = form(page);
+  await brand.fill("Too late");
+  await openInApp(page, "/");
+  // A 404 only for now, so that a surviving draft would show afterwards.
+  const url = `**/api/v1/tanks/${id}`;
+  await page.route(url, (route) =>
+    route.fulfill({ status: 404, json: { message: "Not found" } }),
+  );
+  await openEdit(page, id);
+  await expect(
+    page.getByRole("heading", { name: "Tank not found" }),
+  ).toBeVisible();
+  await page.unroute(url);
+  await openInApp(page, "/");
+  await openEdit(page, id);
+  await expect(brand).toHaveValue("");
+
+  // Deleted here: the same, with the delete only pretended.
+  await brand.fill("Too late again");
+  await page.route(url, (route) =>
+    route.request().method() === "DELETE"
+      ? route.fulfill({ status: 204 })
+      : route.fallback(),
+  );
+  await page.getByRole("button", { name: "Delete Tank" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete Tank" })
+    .click();
+  await expect(page.getByText("Vanished Tank deleted.")).toBeVisible();
+  await openEdit(page, id);
+  await expect(brand).toHaveValue("");
+});
+
+test("a save left behind finishes once, without moving the User", async ({
+  page,
+}) => {
+  await signIn(page);
+  const { name, volume } = form(page);
+  const saving = page.getByRole("button", { name: "Saving…" });
+  const cancel = page.getByRole("link", { name: "Cancel", exact: true });
+  const writes = writesOf(page);
+  const create = async (tank: string) => {
+    await openInApp(page, "/tanks/new");
+    await name.fill(tank);
+    await volume.fill("40");
+    const release = await hold(page, "**/api/v1/tanks", "POST", (route) =>
+      route.continue(),
+    );
+    await page.getByRole("button", { name: "Create Tank" }).click();
+    await expect(saving).toBeDisabled();
+    await expect(cancel).toHaveCount(0);
+    await toDashboard(page);
+    await addTank(page);
+    await expect(name).toHaveValue(tank);
+    await expect(name).toBeDisabled();
+    await expect(saving).toBeDisabled();
+    await expect(cancel).toHaveCount(0);
+    return release;
+  };
+  let release = await create("Left behind Tank");
+  await toDashboard(page);
+  release();
+  await expect(
+    page.getByRole("link", { name: /^Left behind Tank/ }),
+  ).toBeVisible();
+  await page.waitForTimeout(300); // for a wrong move to happen
+  await expect(page.getByRole("heading", { name: "Your Tanks" })).toBeVisible();
+  await addTank(page);
+  await expect(name).toHaveValue("");
+  await page.unroute("**/api/v1/tanks");
+
+  // Back on the form in time: as if it had never been left.
+  release = await create("Waited for Tank");
+  release();
+  await expect(
+    page.getByRole("heading", { name: "Waited for Tank" }),
+  ).toBeVisible();
+  expect(writes).toHaveLength(2);
+});
+
+test("a save that fails after the User left keeps the draft", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Left failing Tank", 40);
+  const { brand, save } = form(page);
+  const url = `**/api/v1/tanks/${id}`;
+  const alert = page.getByRole("alert");
+  const reject = (route: Route) =>
+    route.fulfill({
+      status: 400,
+      json: { errors: [{ field: "brand", message: "Bad brand" }] },
+    });
+  const leaveSaving = async (finish: (route: Route) => Promise<void>) => {
+    const release = await hold(page, url, "PATCH", finish);
+    await save.click();
+    await expect(page.getByRole("button", { name: "Saving…" })).toBeVisible();
+    await openInApp(page, "/");
+    await expect(
+      page.getByRole("heading", { name: "Your Tanks" }),
+    ).toBeVisible();
+    return release;
+  };
+
+  // Rejected while away: no message, until it is sent again.
+  await openEdit(page, id);
+  await brand.fill("Juwel");
+  let release = await leaveSaving(reject);
+  const rejected = page.waitForResponse((r) => r.status() === 400);
+  release();
+  await (await rejected).finished();
+  await openEdit(page, id);
+  await expect(brand).toHaveValue("Juwel");
+  await expect(save).toBeEnabled();
+  await expect(alert).toHaveCount(0);
+  // Rejected with the form open again: the error is on its field.
+  await page.unroute(url);
+  release = await leaveSaving(reject);
+  await openEdit(page, id);
+  await expect(brand).toBeDisabled();
+  release();
+  await expect(alert).toHaveText("Check the highlighted fields.");
+  await expect(alert).toBeFocused();
+  await expect(brand).toHaveAccessibleDescription("Bad brand");
+
+  // Recorded, but the reply is lost while away.
+  await page.unroute(url);
+  release = await leaveSaving(async (route) => {
+    await route.fetch();
+    await route.abort("failed");
+  });
+  const lost = page.waitForEvent("requestfailed");
+  release();
+  await lost;
+  await openEdit(page, id);
+  await expect(alert).toContainText("not confirmed as saved");
+  await expect(brand).toHaveValue("Juwel");
+  await page.unroute(url);
+  const writes = writesOf(page);
+  await save.click();
+  await expect(page.getByText("Tank saved.")).toBeVisible();
+  expect(Object.keys(writes[0].body as object)).toHaveLength(6);
 });

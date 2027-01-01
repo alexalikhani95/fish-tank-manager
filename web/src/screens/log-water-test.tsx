@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Link,
-  useNavigate,
   useOutletContext,
   useParams,
   useSearchParams,
@@ -18,13 +17,20 @@ import {
 } from "../client";
 import { ApiError, isGone, type User } from "../session";
 import { localToday } from "../day";
+import { useShowTank } from "../show-tank";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
+import { readingStep } from "../reading";
 import { temperatureText, toCelsius } from "../temperature";
 import { Button } from "../components/ui/button";
+import { buttonClass } from "../components/ui/button-class";
+import { BottomBar } from "../components/bottom-bar";
 import { Field } from "../components/field";
 import { EditLogEntry } from "../components/edit-log-entry";
 import { TankError } from "../components/tank-error";
+import { Loading } from "../components/loading";
 import { Title } from "../components/title";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
 
 export function LogWaterTestRoute() {
   const { tankId = "" } = useParams();
@@ -52,7 +58,6 @@ function LogWaterTest({
   if (tank.data && !gone)
     return entryId !== null ? (
       <EditLogEntry
-        tankId={tankId}
         entryId={entryId}
         query={waterTestsQuery(tankId)}
         label="water test"
@@ -64,7 +69,7 @@ function LogWaterTest({
     ) : (
       <WaterTestForm tankId={tankId} name={tank.data.name} />
     );
-  if (tank.isPending) return <p role="status">Loading Tank…</p>;
+  if (tank.isPending) return <Loading>Loading Tank…</Loading>;
   return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
 }
 
@@ -83,6 +88,82 @@ function readingInputs(
   );
 }
 
+/** A test card's five colours, with the step matching `value` outlined. */
+function Scale({ parameter, value }: { parameter: Parameter; value?: number }) {
+  const match = value === undefined ? undefined : readingStep(parameter, value);
+  return (
+    <div aria-hidden data-scale className="mt-1.5 flex gap-1">
+      {[1, 2, 3, 4, 5].map((step) => (
+        <span
+          key={step}
+          className={`h-3.5 flex-1 rounded-sm ${step === match ? "outline-2 outline-offset-1 outline-ink" : ""}`}
+          style={{ background: `var(--color-${parameter}-${step})` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** One Parameter: its name and colours, its number field, and its error below. */
+function ReadingRow({
+  parameter,
+  unit,
+  invalid,
+  error,
+  value,
+  ...props
+}: ComponentProps<"input"> & {
+  parameter: Parameter;
+  unit: string;
+  invalid: boolean;
+  error: string;
+  value: string;
+}) {
+  const id = `test-${parameter}`;
+  return (
+    <div className="grid grid-cols-[1fr_7.5rem] items-center gap-x-3 py-2.5">
+      <div>
+        <Label htmlFor={id} className="text-base">
+          {PARAMETERS[parameter].label}
+          <span className="sr-only"> ({unit})</span>
+        </Label>
+        {readingStep(parameter, 0) && (
+          <Scale
+            parameter={parameter}
+            value={value.trim() === "" || invalid ? undefined : Number(value)}
+          />
+        )}
+      </div>
+      <div className="relative">
+        <Input
+          id={id}
+          autoComplete="off"
+          inputMode="decimal"
+          aria-invalid={!!error}
+          aria-describedby={`${id}-error`}
+          className={unit === "—" ? "" : "pr-12"}
+          value={value}
+          {...props}
+        />
+        {unit !== "—" && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate"
+          >
+            {unit}
+          </span>
+        )}
+      </div>
+      <p
+        id={`${id}-error`}
+        className="col-span-2 mt-1.5 text-sm text-red empty:mt-0"
+      >
+        {error}
+      </p>
+    </div>
+  );
+}
+
 function WaterTestForm({
   tankId,
   name,
@@ -96,7 +177,7 @@ function WaterTestForm({
   // Typed and prefilled numbers keep their unit if the preference changes meanwhile.
   const [temperatureUnit] = useState(user.temperatureUnit);
   const online = useOnline();
-  const navigate = useNavigate();
+  const showTank = useShowTank();
   const [at, setAt] = useState(entry?.at ?? localToday);
   // Compare with the values first shown, not a later background refetch.
   const [original] = useState(entry);
@@ -166,7 +247,7 @@ function WaterTestForm({
       if (error) return;
       // The Dashboard entry point may not have loaded a history query yet.
       await session.client.prefetchQuery(waterTestsQuery(tankId));
-      void navigate(`/tanks/${tankId}`, { state: { waterTestSaved: true } });
+      showTank(tankId, { waterTestSaved: true });
     },
   });
   useEffect(() => {
@@ -184,12 +265,13 @@ function WaterTestForm({
       .join(". ");
   const atInvalid = !/^\d{4}-\d{2}-\d{2}$/.test(at);
   return (
-    <section>
+    <section className="flex flex-1 flex-col">
       <Title>{original ? "Edit water test" : "Log water test"}</Title>
-      <p className="-mt-4 mb-6 break-words text-muted-foreground">{name}</p>
+      <p className="-mt-2 mb-5 break-words text-slate">{name}</p>
       <form
+        id="test-form"
         noValidate
-        className="space-y-5"
+        className="mb-6 space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           flushSync(() => setChecked(true));
@@ -209,7 +291,8 @@ function WaterTestForm({
           ) {
             sending.current = true;
             mutation.mutate(undefined, {
-              onSettled: () => {
+              // After a success this form is on its way out, and stays shut.
+              onError: () => {
                 sending.current = false;
               },
             });
@@ -221,7 +304,7 @@ function WaterTestForm({
             ref={feedback}
             tabIndex={-1}
             role="alert"
-            className="rounded-md border border-destructive p-4 text-destructive"
+            className="rounded-md border border-red p-4 text-red"
           >
             {serverErrors.length ? (
               "Check the highlighted fields."
@@ -249,37 +332,44 @@ function WaterTestForm({
           disabled={mutation.isPending}
           error={fieldError("at", atInvalid && "Enter the date of the test.")}
         />
-        <fieldset className="space-y-5">
-          <legend className="mb-3 font-semibold">
+        <fieldset>
+          <legend className="mb-2 font-semibold">
             Readings (enter at least one)
           </legend>
-          <p id="test-readings-error" className="text-sm text-destructive">
+          <p
+            id="test-readings-error"
+            className="mb-2 text-sm text-red empty:mb-0"
+          >
             {fieldError(
               "readings",
               entered.length === 0 && "Enter at least one Reading.",
             )}
           </p>
-          {parameterKeys.map((key) => (
-            <Field
-              key={key}
-              id={`test-${key}`}
-              label={`${PARAMETERS[key].label} (${unit(key)})`}
-              inputMode="decimal"
-              value={values[key] ?? ""}
-              onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-              disabled={mutation.isPending}
-              error={
-                fieldError(
-                  `readings.${key}`,
-                  invalid.includes(key) &&
-                    `Enter a number of at least ${minimum(key)} ${unit(key)}.`,
-                ) ||
-                (checked && entered.length === 0 && key === "ammonia"
-                  ? "Enter at least one Reading."
-                  : "")
-              }
-            />
-          ))}
+          <div className="divide-y divide-mist rounded-2xl bg-white px-3.5">
+            {parameterKeys.map((key) => (
+              <ReadingRow
+                key={key}
+                parameter={key}
+                unit={unit(key)}
+                invalid={invalid.includes(key)}
+                value={values[key] ?? ""}
+                onChange={(e) =>
+                  setValues({ ...values, [key]: e.target.value })
+                }
+                disabled={mutation.isPending}
+                error={
+                  fieldError(
+                    `readings.${key}`,
+                    invalid.includes(key) &&
+                      `Enter a number of at least ${minimum(key)} ${unit(key)}.`,
+                  ) ||
+                  (checked && entered.length === 0 && key === "ammonia"
+                    ? "Enter at least one Reading."
+                    : "")
+                }
+              />
+            ))}
+          </div>
         </fieldset>
         <Field
           id="test-note"
@@ -289,22 +379,25 @@ function WaterTestForm({
           disabled={mutation.isPending}
           error={fieldError("note", false)}
         />
+      </form>
+      <BottomBar>
+        {original && !mutation.isPending && (
+          <Link
+            to={`/tanks/${tankId}`}
+            className={buttonClass("secondary", "min-h-12")}
+          >
+            Cancel
+          </Link>
+        )}
         <Button
           type="submit"
+          form="test-form"
           disabled={!online || mutation.isPending || !changed || gone}
-          className="min-h-12 w-full"
+          className="min-h-12 flex-1"
         >
           {mutation.isPending ? "Saving…" : "Save water test"}
         </Button>
-      </form>
-      {original && !mutation.isPending && (
-        <Link
-          to={`/tanks/${tankId}`}
-          className="mt-4 inline-flex min-h-11 items-center"
-        >
-          Cancel
-        </Link>
-      )}
+      </BottomBar>
     </section>
   );
 }

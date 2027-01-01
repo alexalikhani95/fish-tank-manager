@@ -10,7 +10,7 @@ export function Unavailable({
 }) {
   const online = useOnline();
   return (
-    <div className="rounded-md bg-muted p-4">
+    <div className="rounded-md bg-white p-4">
       <p className="mb-4">
         We couldn’t load {what}. Please try again when connected.
       </p>

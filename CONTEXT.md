@@ -47,5 +47,9 @@ _Avoid_: Metric, Field
 **Trend**:
 One Parameter's Readings for one Tank over time, as a chart. Derived from WaterTests, never stored.
 
+**History**:
+A Tank's WaterChanges and WaterTests in one list, newest first. Derived from the two, never stored.
+_Avoid_: Timeline, Activity
+
 **Dashboard**:
 The list of the User's Tanks, each showing its Photo, name, Volume, last WaterChange, and last WaterTest.

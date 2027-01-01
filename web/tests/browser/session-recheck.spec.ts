@@ -33,3 +33,24 @@ test("a failed sign-in recheck keeps the open form and its typed values", async 
     page.getByRole("heading", { name: "Unable to connect" }),
   ).toHaveCount(0);
 });
+
+test("a recheck that finds another User empties the open Tank form", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/tanks/new");
+  const name = page.getByLabel("Name", { exact: true });
+  await name.fill("First User’s Tank");
+
+  // As if another tab had signed in as someone else.
+  await page.route("**/api/v1/me", async (route) => {
+    const user = await (await route.fetch()).json();
+    await route.fulfill({ json: { ...user, _id: "another-user" } });
+  });
+  // Straight away, while the last read still counts as fresh.
+  await page.evaluate(() =>
+    window.dispatchEvent(new Event("visibilitychange")),
+  );
+
+  await expect(name).toHaveValue("");
+});

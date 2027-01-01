@@ -4,6 +4,7 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import {
   BrowserRouter,
   Navigate,
+  Outlet,
   Route,
   Routes,
   useLocation,
@@ -15,7 +16,6 @@ import { Dashboard } from "./screens/dashboard";
 import { LogWaterChangeRoute } from "./screens/log-water-change";
 import { LogWaterTestRoute } from "./screens/log-water-test";
 import { Settings } from "./screens/settings";
-import { Shell } from "./screens/shell";
 import { TankDetailRoute } from "./screens/tank-detail";
 import { EditTankRoute, TankForm } from "./screens/tank-form";
 import "./styles.css";
@@ -29,29 +29,21 @@ function App() {
     heading.current?.focus();
   }, [location.pathname, me.status]);
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-md px-5 py-10 sm:py-16">
-      <header className="mb-10 border-b border-input pb-6">
-        <p className="mb-2 text-xs font-bold tracking-[.18em] uppercase text-primary">
-          A little care, every day
-        </p>
-        <p className="text-2xl font-semibold tracking-tight">
-          Fish Tank Manager
-        </p>
-      </header>
+    <main
+      className={`mx-auto flex min-h-dvh w-full flex-col px-gutter pt-4 pb-[calc(2rem+env(safe-area-inset-bottom))] has-[[data-bottom-bar]]:pb-0 ${
+        me.data && location.pathname === "/" ? "max-w-[60rem]" : "max-w-xl"
+      }`}
+    >
       {!online && (
-        <p role="status" className="mb-6 rounded-md bg-muted p-4">
+        <p role="status" className="mb-4 rounded-md bg-white p-4">
           You’re offline. Connect before trying again.
         </p>
       )}
       {me.isPending ? (
         <p role="status">Checking your sign-in…</p>
       ) : me.isError && me.data === undefined ? (
-        <section>
-          <h1
-            ref={heading}
-            tabIndex={-1}
-            className="mb-3 text-2xl font-semibold"
-          >
+        <section className="rounded-md bg-white p-4">
+          <h1 ref={heading} tabIndex={-1} className="mb-3 text-2xl font-bold">
             Unable to connect
           </h1>
           <p className="mb-6">
@@ -89,7 +81,8 @@ function App() {
           <Route
             element={
               me.data ? (
-                <Shell user={me.data} />
+                // Another User gets fresh screens: nothing typed carries over.
+                <Outlet key={me.data._id} context={me.data} />
               ) : (
                 <Navigate to="/login" replace />
               )
@@ -112,9 +105,6 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       )}
-      <footer className="mt-12 text-sm text-muted-foreground">
-        Your aquarium, thoughtfully kept.
-      </footer>
     </main>
   );
 }

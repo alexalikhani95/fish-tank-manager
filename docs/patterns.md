@@ -34,11 +34,23 @@ Things built once that will be built again. Copy the files, change what's listed
 - **Change:** `path`, `label`, the warning, what `refresh` refetches and what `onComplete` shows.
 - **Keep:** the `unconfirmed` text must say what may already be gone. Never refetch something just deleted; leave the screen first, then drop its queries, as `web/src/screens/dashboard.tsx` does.
 
+## Showing a Reading with its colour
+
+- **Copy:** the `dl` in `web/src/screens/tank-history.tsx`, with `tested`, `readingStep` and `formatReading` from `web/src/reading.ts`.
+- **Change:** the marker's size and shape.
+- **Keep:** pass the canonical value, not the displayed one. Set the colour with `style` (`var(--color-nitrate-3)`), since a class name built at run time is never generated. Always show the number beside it; the marker is hidden from assistive technology.
+
 ## Edit form that sends only what changed
 
-- **Copy:** `web/src/screens/tank-form.tsx` (`same`, `patch`, `unconfirmed`) and the exact-body tests in `web/tests/browser/tank-edit.spec.ts`.
+- **Copy:** `web/src/screens/tank-form.tsx` and `web/src/tank-draft.ts` (`changes`, `tankPatch`, `unconfirmed`) and the exact-body tests in `web/tests/browser/tank-edit.spec.ts`.
 - **Change:** `values` and the fields. A list needs its own rows, as in `web/src/components/tank-rows.tsx`.
 - **Keep:** open only from a fetch since mount; send every field after an unconfirmed save; keep the exact stored number when a converted one was not touched.
+
+## Form that keeps what was typed
+
+- **Copy:** `web/src/tank-draft.ts`, its use in `web/src/screens/tank-form.tsx`, and the draft tests at the end of `web/tests/browser/tank-edit.spec.ts`.
+- **Change:** the draft's fields, `tankValues` and the request.
+- **Keep:** `gcTime: Infinity`, since an entry without an observer expires; a key outside `['tanks', tankId]`, whose refresh would try to fetch it, dropped by hand on deletion; no write once `['me']` is empty; and the check that the draft still holds this save's promise before recording how it ended.
 
 ## Work that must outlive its screen
 

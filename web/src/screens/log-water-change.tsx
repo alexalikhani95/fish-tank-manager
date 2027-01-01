@@ -1,21 +1,34 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import {
+  Link,
+  useOutletContext,
+  useParams,
+  useSearchParams,
+} from "react-router";
 import {
   session,
   tankQuery,
   waterChangesQuery,
   refreshTankLogs,
   useOnline,
+  type Tank,
   type WaterChange,
 } from "../client";
-import { ApiError, isGone } from "../session";
+import { ApiError, isGone, type User } from "../session";
 import { localToday } from "../day";
+import { useShowTank } from "../show-tank";
+import { formatAmount } from "../volume";
 import { Button } from "../components/ui/button";
+import { buttonClass } from "../components/ui/button-class";
+import { BottomBar } from "../components/bottom-bar";
 import { Field } from "../components/field";
 import { TankError } from "../components/tank-error";
+import { TankImage } from "../components/tank-photo";
+import { TankScene } from "../components/tank-scene";
 import { EditLogEntry } from "../components/edit-log-entry";
+import { Loading } from "../components/loading";
 import { Title } from "../components/title";
 
 export function LogWaterChangeRoute() {
@@ -41,40 +54,91 @@ function LogWaterChange({
   const tank = useQuery(tankQuery(tankId));
   // An open form survives a failed refetch, unless the Tank has since been deleted.
   const gone = isGone(tank.error);
-  if (tank.data && !gone)
+  if (tank.data && !gone) {
+    const form = (entry?: WaterChange) => (
+      <WaterChangeForm
+        tank={tank.data}
+        picture={
+          <TankImage
+            tank={tank.data}
+            readAt={tank.dataUpdatedAt}
+            refetch={() => void tank.refetch({ cancelRefetch: false })}
+            className="size-full object-cover"
+            fallback={<TankScene className="size-full" />}
+          />
+        }
+        entry={entry}
+      />
+    );
     return entryId !== null ? (
       <EditLogEntry
-        tankId={tankId}
         entryId={entryId}
         query={waterChangesQuery(tankId)}
         label="water change"
       >
-        {(entry) => (
-          <WaterChangeForm
-            tankId={tankId}
-            name={tank.data.name}
-            entry={entry}
-          />
-        )}
+        {form}
       </EditLogEntry>
     ) : (
-      <WaterChangeForm tankId={tankId} name={tank.data.name} />
+      form()
     );
-  if (tank.isPending) return <p role="status">Loading Tank…</p>;
+  }
+  if (tank.isPending) return <Loading>Loading Tank…</Loading>;
   return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
 }
 
+/** The Tank, emptied from the top by a valid percentage; full without one. */
+function DrainingTank({
+  percent,
+  amount,
+  children,
+}: {
+  percent?: number;
+  amount: string;
+  children: ReactNode;
+}) {
+  return (
+    <div>
+      {/* Outside the outline, which holds only the picture. Keeps its height
+          when empty, so a first value moves nothing. */}
+      <p
+        className={`mb-2 flex min-h-14 flex-wrap items-center justify-between gap-x-3 rounded-md px-3.5 font-heading ${percent ? "bg-white" : ""}`}
+      >
+        {percent && (
+          <>
+            <span className="text-3xl font-bold">{percent}%</span>{" "}
+            <span className="text-xl font-semibold">{amount} out</span>
+          </>
+        )}
+      </p>
+      <div className="overflow-hidden rounded-b-2xl border-3 border-t-0 border-ink bg-white">
+        <div className="relative aspect-2/1">
+          {children}
+          {percent && (
+            <div
+              data-drained
+              className="absolute inset-x-0 top-0 bg-white"
+              style={{ height: `${percent}%` }}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function WaterChangeForm({
-  tankId,
-  name,
+  tank,
+  picture,
   entry,
 }: {
-  tankId: string;
-  name: string;
+  tank: Tank;
+  picture: ReactNode;
   entry?: WaterChange;
 }) {
+  const { _id: tankId, name } = tank;
+  const { volumeUnit } = useOutletContext<User>();
   const online = useOnline();
-  const navigate = useNavigate();
+  const showTank = useShowTank();
   // Values live only in this form's memory: kept on failure and while offline,
   // never persisted or replayed (lld.md → Server state).
   const [at, setAt] = useState(entry?.at ?? localToday);
@@ -115,7 +179,7 @@ function WaterChangeForm({
       if (error) setUnconfirmed(true);
       await refreshTankLogs(tankId);
       if (error) return;
-      void navigate(`/tanks/${tankId}`, { state: { saved: true } });
+      showTank(tankId, { saved: true });
     },
   });
   useEffect(() => {
@@ -128,6 +192,7 @@ function WaterChangeForm({
   const atInvalid = !/^\d{4}-\d{2}-\d{2}$/.test(at);
   const percentInvalid =
     !/^\d+$/.test(percent) || Number(percent) < 1 || Number(percent) > 100;
+  const replaced = percentInvalid ? undefined : Number(percent);
   const fieldError = (field: string, local: string | false) =>
     (checked && local) ||
     serverErrors
@@ -144,18 +209,19 @@ function WaterChangeForm({
   );
   const noteError = fieldError("note", false);
   return (
-    <section>
+    <section className="flex flex-1 flex-col">
       <Title>{original ? "Edit water change" : "Log water change"}</Title>
-      <p className="-mt-4 mb-6 break-words text-muted-foreground">{name}</p>
+      <p className="-mt-2 mb-5 break-words text-slate">{name}</p>
       <form
+        id="change-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
           // Render the errors before focusing, so the field announces its error.
           flushSync(() => setChecked(true));
-          if (atInvalid || percentInvalid)
+          if (percentInvalid || atInvalid)
             document
-              .getElementById(atInvalid ? "change-at" : "change-percent")
+              .getElementById(percentInvalid ? "change-percent" : "change-at")
               ?.focus();
           else if (
             online &&
@@ -165,20 +231,21 @@ function WaterChangeForm({
           ) {
             sending.current = true;
             mutation.mutate(undefined, {
-              onSettled: () => {
+              // After a success this form is on its way out, and stays shut.
+              onError: () => {
                 sending.current = false;
               },
             });
           }
         }}
-        className="space-y-5"
+        className="mb-6 space-y-5"
       >
         {error && (
           <div
             ref={feedback}
             tabIndex={-1}
             role="alert"
-            className="rounded-md border border-destructive p-4 text-destructive"
+            className="rounded-md border border-red p-4 text-red"
           >
             {serverErrors.length ? (
               "Check the highlighted fields."
@@ -197,6 +264,44 @@ function WaterChangeForm({
             )}
           </div>
         )}
+        <DrainingTank
+          percent={replaced}
+          amount={formatAmount(
+            (tank.volumeLitres * (replaced ?? 0)) / 100,
+            volumeUnit,
+          )}
+        >
+          {picture}
+        </DrainingTank>
+        <div className="space-y-2">
+          <Field
+            id="change-percent"
+            label="Percentage replaced (%)"
+            inputMode="numeric"
+            value={percent}
+            onChange={(e) => setPercent(e.target.value)}
+            disabled={mutation.isPending}
+            error={percentError}
+          />
+          <div
+            role="group"
+            aria-label="Quick picks"
+            className="flex rounded-md bg-mist p-1"
+          >
+            {[10, 20, 30, 50].map((pick) => (
+              <button
+                key={pick}
+                type="button"
+                aria-pressed={pick === replaced}
+                disabled={mutation.isPending}
+                onClick={() => setPercent(String(pick))}
+                className="min-h-11 flex-1 rounded-md text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-blue disabled:opacity-50 aria-pressed:border aria-pressed:border-pebble aria-pressed:bg-white aria-pressed:font-semibold"
+              >
+                {pick}%
+              </button>
+            ))}
+          </div>
+        </div>
         <Field
           id="change-at"
           label="Date"
@@ -207,15 +312,6 @@ function WaterChangeForm({
           error={atError}
         />
         <Field
-          id="change-percent"
-          label="Percentage replaced (%)"
-          inputMode="numeric"
-          value={percent}
-          onChange={(e) => setPercent(e.target.value)}
-          disabled={mutation.isPending}
-          error={percentError}
-        />
-        <Field
           id="change-note"
           label="Note (optional)"
           value={note}
@@ -223,22 +319,25 @@ function WaterChangeForm({
           disabled={mutation.isPending}
           error={noteError}
         />
+      </form>
+      <BottomBar>
+        {original && !mutation.isPending && (
+          <Link
+            to={`/tanks/${tankId}`}
+            className={buttonClass("secondary", "min-h-12")}
+          >
+            Cancel
+          </Link>
+        )}
         <Button
           type="submit"
+          form="change-form"
           disabled={!online || mutation.isPending || !changed || gone}
-          className="min-h-12 w-full"
+          className="min-h-12 flex-1"
         >
           {mutation.isPending ? "Saving…" : "Save water change"}
         </Button>
-      </form>
-      {original && !mutation.isPending && (
-        <Link
-          to={`/tanks/${tankId}`}
-          className="mt-4 inline-flex min-h-11 items-center"
-        >
-          Cancel
-        </Link>
-      )}
+      </BottomBar>
     </section>
   );
 }

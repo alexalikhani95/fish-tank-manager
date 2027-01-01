@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Fish tank app mockups</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;600;700&family=Figtree:wght@400;500;600&display=swap"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        gap: 36px 24px;
+      }
+      figure {
+        margin: 0;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      figcaption {
+        font: 500 14px/1.45 var(--font-sans, sans-serif);
+        margin: 0 2px 10px;
+        min-height: 42px;
+      }
+      figcaption span {
+        display: block;
+        font-weight: 400;
+        color: var(--muted-foreground);
+      }
+      .ph {
+        --ink: #10252d;
+        --sub: #4d646c;
+        --line: #d3dfe1;
+        --page: #eef4f5;
+        --blue: #0b5fb8;
+        --tint: #dcebf7;
+        --red: #b3271e;
+        flex: 1;
+        min-height: 690px;
+        background: var(--page);
+        color: var(--ink);
+        border-radius: 30px;
+        overflow: hidden;
+        border: 1px solid #d3dfe1;
+        display: flex;
+        flex-direction: column;
+        position: relative;
+        font:
+          400 15px/1.45 Figtree,
+          system-ui,
+          sans-serif;
+      }
+      .ph h1,
+      .ph h2,
+      .ph h3,
+      .num {
+        font-family: Gabarito, Figtree, system-ui, sans-serif;
+        margin: 0;
+        line-height: 1.12;
+        letter-spacing: -0.01em;
+      }
+      .ph h1 {
+        font-size: 30px;
+        font-weight: 700;
+      }
+      .ph h2 {
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .ph h3 {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .ph p {
+        margin: 0;
+      }
+      .sub {
+        color: var(--sub);
+        font-size: 14px;
+      }
+      .body {
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        flex: 1;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 18px 0;
+      }
+      .ic {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #fff;
+        flex: none;
+      }
+      .ic svg,
+      .btn svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .btn {
+        min-height: 48px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-weight: 600;
+        font-size: 15px;
+        padding: 0 14px;
+        white-space: nowrap;
+        background: var(--tint);
+        color: var(--blue);
+      }
+      .btn.p {
+        background: var(--blue);
+        color: #fff;
+      }
+      .btn.w {
+        background: #fff;
+        color: var(--ink);
+      }
+      .btn.d {
+        background: none;
+        color: var(--red);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .scene {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .tank {
+        background: #fff;
+        border-radius: 22px;
+        overflow: hidden;
+      }
+      .tank .pic {
+        height: 158px;
+        position: relative;
+      }
+      .tank .in {
+        padding: 14px 16px 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .facts b {
+        display: block;
+        font-weight: 600;
+        font-size: 16px;
+      }
+      .bar {
+        margin-top: auto;
+        padding: 12px 18px 20px;
+        background: #fff;
+        border-top: 1px solid var(--line);
+      }
+      .reads {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      .rd {
+        border-radius: 14px;
+        overflow: hidden;
+        background: #fff;
+      }
+      .rd i {
+        display: block;
+        height: 26px;
+      }
+      .rd div {
+        padding: 7px 9px 9px;
+        font-size: 13px;
+        color: var(--sub);
+      }
+      .rd .num {
+        display: block;
+        font-size: 20px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .plain {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        font-size: 14px;
+        color: var(--sub);
+      }
+      .plain b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .log {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        background: #fff;
+        border-radius: 18px;
+      }
+      .log li {
+        padding: 13px 14px;
+        display: grid;
+        grid-template-columns: 36px 1fr auto;
+        gap: 11px;
+        align-items: start;
+      }
+      .log li + li {
+        border-top: 1px solid var(--line);
+      }
+      .dot {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        background: var(--tint);
+        color: var(--blue);
+        display: grid;
+        place-items: center;
+      }
+      .dot svg {
+        width: 19px;
+        height: 19px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 11px;
+        margin-top: 3px;
+        font-size: 14px;
+        color: var(--sub);
+      }
+      .chips span {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .chips i {
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+      }
+      .more {
+        color: var(--sub);
+        font-weight: 700;
+        letter-spacing: 1px;
+        min-width: 24px;
+        text-align: right;
+      }
+      .seg {
+        display: flex;
+        background: var(--line);
+        border-radius: 13px;
+        padding: 3px;
+      }
+      .seg span {
+        flex: 1;
+        text-align: center;
+        min-height: 42px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        font-weight: 500;
+        font-size: 14px;
+        padding: 0 4px;
+      }
+      .seg .on {
+        background: #fff;
+        font-weight: 600;
+      }
+      label,
+      .lb {
+        display: block;
+        font-weight: 600;
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+      .opt {
+        font-weight: 400;
+        color: var(--sub);
+      }
+      .inp {
+        min-height: 48px;
+        border: 1px solid #71888f;
+        border-radius: 13px;
+        background: #fff;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 16px;
+      }
+      .inp.e {
+        color: var(--sub);
+      }
+      .test {
+        background: #fff;
+        border-radius: 18px;
+        padding: 2px 14px;
+      }
+      .test > div {
+        padding: 11px 0;
+        display: grid;
+        grid-template-columns: 1fr 104px;
+        gap: 5px 12px;
+        align-items: center;
+      }
+      .test > div + div {
+        border-top: 1px solid var(--line);
+      }
+      .test .inp {
+        min-height: 44px;
+        font-weight: 600;
+      }
+      .test .inp.e {
+        font-weight: 400;
+      }
+      .test .inp small {
+        font-size: 13px;
+        font-weight: 400;
+        color: var(--sub);
+      }
+      .scale {
+        display: flex;
+        gap: 3px;
+        margin-top: 6px;
+      }
+      .scale i {
+        height: 13px;
+        flex: 1;
+        border-radius: 4px;
+      }
+      .scale .on {
+        outline: 2px solid var(--ink);
+        outline-offset: 1.5px;
+      }
+      .set {
+        background: #fff;
+        border-radius: 18px;
+        padding: 16px;
+        display: grid;
+        gap: 14px;
+      }
+      .link {
+        color: var(--blue);
+        font-weight: 600;
+      }
+      .pal {
+        margin-bottom: 18px;
+        font-family: Figtree, var(--font-sans, sans-serif);
+      }
+      .t {
+        font:
+          600 19px/1.3 Gabarito,
+          sans-serif;
+        margin: 30px 0 12px;
+      }
+      .pal .t:first-child {
+        margin-top: 0;
+      }
+      .t small {
+        font:
+          400 14px Figtree,
+          sans-serif;
+        color: var(--muted-foreground);
+        margin-left: 6px;
+      }
+      .sws {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .sw {
+        border-radius: 14px;
+        padding: 14px;
+        min-height: 118px;
+        display: flex;
+        flex-direction: column;
+        font-size: 14px;
+        line-height: 1.35;
+        border: 1px solid var(--border);
+      }
+      .sw b {
+        font:
+          600 17px Gabarito,
+          sans-serif;
+        margin-bottom: 4px;
+      }
+      .sw code {
+        margin-top: auto;
+        padding-top: 8px;
+        font: 13px var(--font-mono, monospace);
+        background: none;
+        color: inherit;
+      }
+      .rs {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 16px;
+      }
+      .rs b {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .st {
+        display: flex;
+        height: 44px;
+        border-radius: 12px;
+        overflow: hidden;
+        margin: 7px 0 5px;
+      }
+      .st i {
+        flex: 1;
+      }
+      .rs p {
+        margin: 0;
+        display: flex;
+        justify-content: space-between;
+        font-size: 13px;
+        color: var(--muted-foreground);
+      }
+      @media (max-width: 480px) {
+        .sw {
+          padding: 11px;
+          font-size: 13px;
+          min-height: 138px;
+        }
+        .sw code {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="pal">
+      <h2 class="t">Everyday colours</h2>
+      <div class="sws">
+        <div class="sw big" style="background: #0b5fb8; color: #ffffff">
+          <b>Deep blue</b><span>Main buttons, links, water changes</span
+          ><code>#0B5FB8</code>
+        </div>
+        <div class="sw big" style="background: #dcebf7; color: #10252d">
+          <b>Pale blue</b><span>Second buttons, icons, “saved” messages</span
+          ><code>#DCEBF7</code>
+        </div>
+        <div class="sw" style="background: #10252d; color: #ffffff">
+          <b>Ink</b><span>Headings, text, chart lines</span><code>#10252D</code>
+        </div>
+        <div class="sw" style="background: #4d646c; color: #ffffff">
+          <b>Slate</b><span>Dates, units, hints</span><code>#4D646C</code>
+        </div>
+        <div class="sw" style="background: #71888f; color: #10252d">
+          <b>Pebble</b><span>Edges of boxes you type in</span
+          ><code>#71888F</code>
+        </div>
+        <div class="sw" style="background: #d3dfe1; color: #10252d">
+          <b>Mist</b><span>Dividers, switch backgrounds</span
+          ><code>#D3DFE1</code>
+        </div>
+        <div class="sw" style="background: #eef4f5; color: #10252d">
+          <b>Water</b><span>Page background</span><code>#EEF4F5</code>
+        </div>
+        <div class="sw" style="background: #ffffff; color: #10252d">
+          <b>White</b><span>Cards and fields</span><code>#FFFFFF</code>
+        </div>
+        <div class="sw" style="background: #b3271e; color: #ffffff">
+          <b>Red</b><span>Delete and errors, nothing else</span
+          ><code>#B3271E</code>
+        </div>
+      </div>
+      <h2 class="t">
+        Reading colours <small>only ever used for water test readings</small>
+      </h2>
+      <div class="rs">
+        <div>
+          <b>Ammonia</b>
+          <div class="st">
+            <i style="background: #f5e34a"></i
+            ><i style="background: #d9dd4b"></i
+            ><i style="background: #a9cd4c"></i
+            ><i style="background: #6bb04a"></i
+            ><i style="background: #3b8a45"></i>
+          </div>
+          <p><span>0</span><span>high</span></p>
+        </div>
+        <div>
+          <b>Nitrite</b>
+          <div class="st">
+            <i style="background: #83c5ea"></i
+            ><i style="background: #8b9fd6"></i
+            ><i style="background: #8d7cc0"></i
+            ><i style="background: #8a5aa8"></i
+            ><i style="background: #7a3d93"></i>
+          </div>
+          <p><span>0</span><span>high</span></p>
+        </div>
+        <div>
+          <b>Nitrate</b>
+          <div class="st">
+            <i style="background: #f7e24a"></i
+            ><i style="background: #f6b73c"></i
+            ><i style="background: #f08a33"></i
+            ><i style="background: #e2572e"></i
+            ><i style="background: #b92f2c"></i>
+          </div>
+          <p><span>0</span><span>high</span></p>
+        </div>
+        <div>
+          <b>pH</b>
+          <div class="st">
+            <i style="background: #f2d43f"></i
+            ><i style="background: #c8cf52"></i
+            ><i style="background: #7dbb6a"></i
+            ><i style="background: #3f9f9a"></i
+            ><i style="background: #2f74b5"></i>
+          </div>
+          <p><span>low</span><span>high</span></p>
+        </div>
+      </div>
+      <h2 class="t">The screens in this palette</h2>
+    </section>
+    <div class="grid" id="g"></div>
+    <script>
+      const P = {
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        back: '<path d="M15 5l-7 7 7 7"/>',
+        gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+        drop: '<path d="M12 3.5s6 6.3 6 10.5a6 6 0 0 1-12 0c0-4.200 6-10.500 6-10.500z"/>',
+        tube: '<path d="M9 3v14a3 3 0 0 0 6 0V3M7.500 3h9M9 12h6"/>',
+        pen: '<path d="M5 19l1-4L16 5l3 3L9 18z"/>',
+        cam: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.300"/>',
+        down: '<path d="M6 9l6 6 6-6"/>',
+        cal: '<path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/>',
+      };
+      const I = (n) =>
+        `<svg viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+      let uid = 0;
+      function scene(kind) {
+        const id = "s" + ++uid;
+        let r = kind === "reef" ? 7 : 3;
+        const rnd = () => (r = (r * 9301 + 49297) % 233280) / 233280;
+        const pal =
+          kind === "shrimp"
+            ? ["#cfe6d8", "#5e9c86", "#2c5a3f", "#4f8a4a", "#86ad4f", "#c8452f"]
+            : [
+                "#bfe3ec",
+                "#3f8fa6",
+                "#1f5a45",
+                "#3c8a55",
+                "#8fb653",
+                "#e5532d",
+              ];
+        let s = "";
+        const stem = (x, h, c) => {
+          let o = `<path d="M${x} 205 Q${x + 6} ${205 - h / 2} ${x - 2} ${205 - h}" stroke="${c}" stroke-width="2" fill="none"/>`;
+          for (let y = 10; y < h; y += 9) {
+            const w = 9 + rnd() * 6;
+            o += `<ellipse cx="${x + w / 2 + 1}" cy="${205 - y}" rx="${w / 2 + 2}" ry="3.200" fill="${c}" transform="rotate(-24 ${x} ${205 - y})"/><ellipse cx="${x - w / 2}" cy="${205 - y}" rx="${w / 2 + 2}" ry="3.200" fill="${c}" transform="rotate(24 ${x} ${205 - y})"/>`;
+          }
+          return o;
+        };
+        const grass = (x, h, c) => {
+          let o = "";
+          for (let i = 0; i < 9; i++) {
+            const a = (rnd() - 0.5) * 46;
+            o += `<path d="M${x + i * 3} 208 Q${x + i * 3} ${208 - h * 0.6} ${x + i * 3 + a} ${208 - h * (0.7 + rnd() * 0.4)}" stroke="${c}" stroke-width="3.400" stroke-linecap="round" fill="none"/>`;
+          }
+          return o;
+        };
+        for (let i = 0; i < 9; i++)
+          s += `<g opacity=".38">${stem(14 + i * 46 + rnd() * 14, 70 + rnd() * 70, pal[2])}</g>`;
+        s += grass(18, 120, pal[3]) + grass(330, 135, pal[3]);
+        for (let i = 0; i < 5; i++)
+          s += stem(64 + i * 15, 62 + rnd() * 45, i % 2 ? pal[4] : pal[3]);
+        for (let i = 0; i < 4; i++)
+          s += stem(290 + i * 14, 52 + rnd() * 40, i % 2 ? pal[2] : pal[4]);
+        s += `<path d="M128 212 Q150 158 190 168 Q214 128 250 172 Q282 176 290 212z" fill="#4b5a5c"/><path d="M150 200 Q168 168 190 172 Q196 190 182 212z" fill="#64767a"/><path d="M214 160 Q232 146 248 176 L236 200z" fill="#6d8083"/>`;
+        s += `<path d="M0 204 Q110 190 200 205 T400 200 V240 H0z" fill="#b79f78"/><path d="M0 214 Q120 204 220 215 T400 211 V240 H0z" fill="#a28a64"/>`;
+        for (let i = 0; i < 26; i++) {
+          s += grass(rnd() * 380, 10 + rnd() * 9, pal[4])
+            .slice(0, 360)
+            .replace(/<path[^>]*$/, "");
+        }
+        if (kind !== "shrimp")
+          for (let i = 0; i < 9; i++) {
+            const x = 120 + rnd() * 190,
+              y = 62 + rnd() * 66;
+            s += `<g transform="translate(${x} ${y}) scale(${0.85 + rnd() * 0.3})"><path d="M-11 0Q0-7 12 0Q0 7-11 0z" fill="#2b4a55"/><path d="M-9 1Q0 6 9 1.500L-9 1z" fill="${pal[5]}"/><path d="M-9-1Q0-4 10-.5" stroke="#4fe0ef" stroke-width="2.200" fill="none"/><path d="M-10 0l-7-5v10z" fill="${pal[5]}" opacity=".7"/><circle cx="8" cy="-1" r="1.100" fill="#fff"/></g>`;
+          }
+        else
+          for (let i = 0; i < 6; i++) {
+            const x = 130 + rnd() * 170,
+              y = 170 + rnd() * 30;
+            s += `<path d="M${x} ${y}q8-8 17 0q2 4-3 5q-8-4-14-5zM${x} ${y}l-7-5M${x} ${y}l-8 0" fill="${pal[5]}" stroke="${pal[5]}"/>`;
+          }
+        return `<svg class="scene" viewBox="0 0 400 230" preserveAspectRatio="xMidY${kind === "shrimp" ? "Max" : "Mid"} slice" role="img" aria-label="Illustrated stand-in for a Tank photo"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${pal[0]}"/><stop offset="1" stop-color="${pal[1]}"/></linearGradient></defs><rect width="400" height="230" fill="url(#${id})"/>${s}</svg>`;
+      }
+      const C = {
+        am: ["#f5e34a", "#d9dd4b", "#a9cd4c", "#6bb04a", "#3b8a45"],
+        ni: ["#83c5ea", "#8b9fd6", "#8d7cc0", "#8a5aa8", "#7a3d93"],
+        na: ["#f7e24a", "#f6b73c", "#f08a33", "#e2572e", "#b92f2c"],
+        ph: ["#f2d43f", "#c8cf52", "#7dbb6a", "#3f9f9a", "#2f74b5"],
+      };
+      const scale = (k, n) =>
+        `<div class="scale">${C[k].map((c, i) => `<i style="background:${c}"${i === n ? ' class="on"' : ""}></i>`).join("")}</div>`;
+      const rd = (k, n, v, l) =>
+        `<div class="rd"><i style="background:${C[k][n]}"></i><div><span class="num">${v}</span>${l}</div></div>`;
+      const chip = (k, n, t) =>
+        `<span><i style="background:${C[k][n]}"></i>${t}</span>`;
+      const head = (t) =>
+        `<div class="top" style="justify-content:flex-start;gap:12px"><span class="ic">${I("back")}</span><h2>${t}</h2></div>`;
+      const inp = (l, v, opt, e, ic) =>
+        `<div><span class="lb">${l}${opt ? ' <span class="opt">(optional)</span>' : ""}</span><div class="inp${e ? " e" : ""}"><span>${v}</span>${ic || ""}</div></div>`;
+      const wc = (t, d, n) =>
+        `<li><span class="dot">${I("drop")}</span><div><h3>${t}</h3><p class="sub">${d}</p>${n ? `<p style="margin-top:3px">${n}</p>` : ""}</div><span class="more">···</span></li>`;
+      const wt = (d, c) =>
+        `<li><span class="dot">${I("tube")}</span><div><h3>Water test</h3><p class="sub">${d}</p><div class="chips">${c}</div></div><span class="more">···</span></li>`;
+      const px = [
+        [14, 40, 46],
+        [62, 20, 46],
+        [110, 40, 46],
+        [158, 20, 46],
+      ];
+      const pts = [
+        [16, 58],
+        [62, 40],
+        [108, 76],
+        [154, 58],
+        [200, 32],
+        [246, 70],
+        [290, 76],
+      ];
+      const trend = `<svg viewBox="0 0 306 136" style="width:100%;display:block" role="img" aria-label="Nitrate Trend, seven water tests from 8 November to 27 December, latest 10 ppm"><g stroke="#d3dfe1"><path d="M0 22H306M0 58H306M0 94H306"/></g><g fill="#4d646c" font-size="12" font-family="Figtree,sans-serif"><text x="0" y="17">30</text><text x="0" y="53">20</text><text x="0" y="89">10</text><text x="0" y="131">8 Nov</text><text x="306" y="131" text-anchor="end">27 Dec</text></g><g stroke="#0b5fb8" stroke-width="2" stroke-dasharray="2 4" opacity=".55"><path d="M84 22V108M222 22V108M270 22V108"/></g><polyline points="${pts.map((p) => [p[0] + 6, p[1] + 18]).join(" ")}" fill="none" stroke="#10252d" stroke-width="2.500" stroke-linejoin="round"/>${pts.map(([x, y]) => `<circle cx="${x + 6}" cy="${y + 18}" r="5.500" fill="${y > 70 ? C.na[1] : y > 50 ? C.na[2] : C.na[3]}" stroke="#10252d" stroke-width="2"/>`).join("")}</svg>`;
+      const S = [
+        [
+          "Your Tanks",
+          "Photos lead. Logging is one tap from each Tank.",
+          `<div class="top"><h1>Your Tanks</h1><span class="ic">${I("gear")}</span></div><div class="body">
+<div class="tank"><div class="pic">${scene("reef")}</div><div class="in"><div class="row"><h2>Living room</h2><span class="sub">125 L</span></div><div class="facts sub"><div>Water change<b style="color:var(--ink)">5 days ago</b></div><div>Water test<b style="color:var(--ink)">5 days ago</b></div></div><div class="two"><span class="btn">${I("drop")}Change</span><span class="btn">${I("tube")}Test</span></div></div></div>
+<div class="tank"><div class="pic" style="height:112px">${scene("shrimp")}</div><div class="in"><div class="row"><h2>Shrimp cube</h2><span class="sub">30 L</span></div><div class="facts sub"><div>Water change<b style="color:var(--ink)">12 days ago</b></div><div>Water test<b style="color:var(--ink)">None yet</b></div></div><div class="two"><span class="btn">${I("drop")}Change</span><span class="btn">${I("tube")}Test</span></div></div></div>
+<span class="btn w">${I("plus")}Add Tank</span></div>`,
+        ],
+        [
+          "Tank page",
+          "Latest readings up top, log buttons always in reach.",
+          `<div style="height:236px;position:relative">${scene("reef")}<span class="ic" style="position:absolute;left:16px;top:16px">${I("back")}</span><span style="position:absolute;right:16px;top:16px;display:flex;gap:8px"><span class="ic">${I("cam")}</span><span class="ic">${I("pen")}</span></span></div>
+<div class="body"><div><h1>Living room</h1><p class="sub" style="margin-top:5px">125 L, Juwel Rio 125</p></div>
+<div><div class="row" style="margin-bottom:9px"><h3>Latest water test</h3><span class="sub">5 days ago</span></div><div class="reads">${rd("am", 0, "0", "Ammonia")}${rd("ni", 0, "0", "Nitrite")}${rd("na", 1, "10", "Nitrate")}${rd("ph", 2, "7.0", "pH")}</div><div class="plain" style="margin-top:10px"><span>KH <b>5</b></span><span>GH <b>8</b></span><span>Temperature <b>24.5 °C</b></span></div></div>
+<div class="facts"><div><h3 style="margin-bottom:4px">Fish</h3><p>Cardinal tetra × 12</p><p>Corydoras × 6</p></div><div><h3 style="margin-bottom:4px">Plants</h3><p>Java fern</p><p>Vallisneria</p></div></div></div>
+<div class="bar two"><span class="btn p">${I("drop")}Water change</span><span class="btn p">${I("tube")}Water test</span></div>`,
+        ],
+        [
+          "Tank page, scrolled down",
+          "Trend, then one history of changes and tests.",
+          `<div class="top" style="justify-content:flex-start;gap:12px"><span class="ic">${I("back")}</span><h2>Living room</h2></div><div class="body">
+<div class="set" style="gap:10px"><div class="row" style="align-items:center"><h3>Trend</h3><span class="inp" style="min-height:44px;font-size:15px;width:138px">Nitrate<svg viewBox="0 0 24 24" width="18" fill="none" stroke="currentColor" stroke-width="2">${P.down}</svg></span></div>${trend}<p class="sub">Dashed lines are water changes. Nitrate in ppm.</p></div>
+<div><h3 style="margin-bottom:9px">History</h3><ul class="log">${wt("27 December", chip("am", 0, "Ammonia 0") + chip("ni", 0, "Nitrite 0") + chip("na", 1, "Nitrate 10") + chip("ph", 2, "pH 7.0"))}${wc("30% replaced", "27 December, 37.5 L", "Cleaned the filter sponge")}${wt("20 December", chip("na", 1, "Nitrate 12") + chip("ph", 2, "pH 7.1"))}${wc("25% replaced", "19 December, 31.3 L")}</ul></div></div>
+<div class="bar two"><span class="btn p">${I("drop")}Water change</span><span class="btn p">${I("tube")}Water test</span></div>`,
+        ],
+        [
+          "Log water change",
+          "The tank drains to show how much you are replacing.",
+          `${head("Log water change")}<div class="body"><p class="sub">Living room</p>
+<div style="height:184px;border:3px solid var(--ink);border-top-width:0;border-radius:0 0 16px 16px;position:relative;overflow:hidden;background:#fff"><div style="position:absolute;inset:30% 0 0;overflow:hidden"><div style="position:absolute;left:0;right:0;bottom:0;height:184px">${scene("reef")}</div></div><div style="position:absolute;top:9px;left:14px;right:14px" class="row"><span class="num" style="font-size:31px;font-weight:700">30%</span><span class="num" style="font-size:20px;font-weight:600">37.5 L out</span></div></div>
+<div><span class="lb">Percentage replaced</span><div class="inp"><span>30</span><span class="opt">%</span></div><div class="seg" style="margin-top:9px"><span>10%</span><span>20%</span><span class="on">30%</span><span>50%</span></div></div>
+${inp("Date", "Today, 1 January", 0, 0, `<svg viewBox="0 0 24 24" width="20" fill="none" stroke="currentColor" stroke-width="2">${P.cal}</svg>`)}${inp("Note", "Anything worth remembering", 1, 1)}</div><div class="bar"><span class="btn p">Save water change</span></div>`,
+        ],
+        [
+          "Log water test",
+          "Colour scales work like a test-kit card.",
+          `${head("Log water test")}<div class="body" style="gap:14px"><div class="row"><p class="sub">Living room</p><p class="link">Today, 1 January</p></div><div class="test">
+${[
+  ["Ammonia", "am", 0, "0", "ppm"],
+  ["Nitrite", "ni", 0, "0", "ppm"],
+  ["Nitrate", "na", 2, "20", "ppm"],
+  ["pH", "ph", 2, "7.0", ""],
+]
+  .map(
+    (a) =>
+      `<div><div><b style="font-weight:600">${a[0]}</b>${scale(a[1], a[2])}</div><div class="inp"><span>${a[3]}</span><small>${a[4]}</small></div></div>`,
+  )
+  .join("")}
+${[
+  ["KH", "°dH"],
+  ["GH", "°dH"],
+  ["Temperature", "°C"],
+  ["Salinity", "SG"],
+]
+  .map(
+    (a) =>
+      `<div><b style="font-weight:600">${a[0]}</b><div class="inp e"><span>–</span><small>${a[1]}</small></div></div>`,
+  )
+  .join(
+    "",
+  )}</div>${inp("Note", "Anything worth remembering", 1, 1)}</div><div class="bar"><span class="btn p">Save water test</span></div>`,
+        ],
+        [
+          "Add or edit a Tank",
+          "Grouped fields, with fish counts on steppers.",
+          `${head("Edit Tank")}<div class="body">${inp("Name", "Living room")}<div class="two">${inp("Volume", "125", 0, 0, '<span class="opt">L</span>')}${inp("Brand", "Juwel", 1)}</div>${inp("Model", "Rio 125", 1)}
+<div><span class="lb">Fish</span><div class="test">${[
+            ["Cardinal tetra", 12],
+            ["Corydoras", 6],
+          ]
+            .map(
+              (f) =>
+                `<div style="grid-template-columns:1fr auto"><span style="font-size:16px">${f[0]}</span><span style="display:flex;align-items:center;gap:4px"><span class="ic" style="background:var(--tint);font-size:20px">−</span><b class="num" style="width:30px;text-align:center;font-size:18px">${f[1]}</b><span class="ic" style="background:var(--tint);font-size:20px">+</span></span></div>`,
+            )
+            .join(
+              "",
+            )}<div style="display:block"><span class="link">Add fish</span></div></div></div>
+<div><span class="lb">Plants</span><div class="test"><div style="grid-template-columns:1fr auto;font-size:16px"><span>Java fern</span><span class="sub">Remove</span></div><div style="grid-template-columns:1fr auto;font-size:16px"><span>Vallisneria</span><span class="sub">Remove</span></div><div style="display:block"><span class="link">Add plant</span></div></div></div><span class="btn d">Delete Tank</span></div><div class="bar"><span class="btn p">Save Tank</span></div>`,
+        ],
+        [
+          "Settings",
+          "Sign out moves here, off the top of every page.",
+          `${head("Settings")}<div class="body"><div class="set"><div><span class="lb">Volume</span><div class="seg"><span class="on">Litres</span><span>US gallons</span><span>UK gallons</span></div></div><div><span class="lb">Temperature</span><div class="seg"><span class="on">°C</span><span>°F</span></div></div></div><div class="set"><div><span class="lb" style="margin-bottom:2px">Signed in as</span><p>you@example.com</p></div><span class="btn">Sign out</span></div></div>`,
+        ],
+        [
+          "Sign in",
+          "The tank is the first thing you see.",
+          `<div style="height:290px">${scene("reef")}</div><div class="body" style="padding-top:24px"><div><h1>Fish Tank Manager</h1><p class="sub" style="margin-top:6px;font-size:15px">Your tanks, water changes and water tests in one log.</p></div>${inp("Email", "you@example.com")}${inp("Password", "••••••••••••••")}<span class="btn p">Sign in</span></div>`,
+        ],
+      ];
+      g.innerHTML = [S[0], S[1], S[2], S[3], S[4], S[5], S[6], S[7]]
+        .map(
+          ([t, c, h], i) =>
+            `<figure><figcaption>${t}<span>${c}</span></figcaption><div class="ph">${h}</div></figure>`,
+        )
+        .join("");
+    </script>
+  </body>
+</html>

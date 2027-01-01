@@ -61,7 +61,7 @@ export function DeleteDialog({
       ref={dialog}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-md border border-input bg-white p-5 backdrop:bg-black/50"
+      className="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-md border border-mist bg-white p-5 backdrop:bg-ink/50"
       onCancel={(event) => {
         if (busy) event.preventDefault();
       }}
@@ -78,12 +78,7 @@ export function DeleteDialog({
         {children}
       </div>
       {failed && (
-        <p
-          ref={feedback}
-          tabIndex={-1}
-          role="alert"
-          className="mb-4 text-destructive"
-        >
+        <p ref={feedback} tabIndex={-1} role="alert" className="mb-4 text-red">
           {unconfirmed}
         </p>
       )}
@@ -91,7 +86,7 @@ export function DeleteDialog({
         <Button
           ref={cancel}
           type="button"
-          className="border border-input bg-white text-foreground hover:bg-muted"
+          variant="secondary"
           onClick={close}
           disabled={busy}
         >
@@ -99,7 +94,7 @@ export function DeleteDialog({
         </Button>
         <Button
           type="button"
-          className="bg-destructive text-white hover:bg-destructive/90"
+          variant="destructive"
           disabled={!online || busy}
           onClick={() => {
             if (sending.current) return;

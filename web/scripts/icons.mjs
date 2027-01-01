@@ -9,7 +9,7 @@ import { themeColor } from "../theme.ts";
 const background = [1, 3, 5].map((i) =>
   parseInt(themeColor.slice(i, i + 2), 16),
 );
-const fish = [0xe6, 0xf4, 0xf1];
+const fish = [0xff, 0xff, 0xff];
 
 // Coverage of the fish at (x, y) in 0..1 units. Everything sits inside the
 // central 80% circle, so the same image is safe as a maskable icon.

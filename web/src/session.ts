@@ -28,11 +28,16 @@ export function createSession() {
   });
   let generation = 0;
 
-  function replace(user: User | null) {
+  /** Drop everything held for the User, and ignore replies still on the way. */
+  function forget() {
     generation++;
-    void client.cancelQueries();
     client.removeQueries({ predicate: (query) => query.queryKey[0] !== "me" });
     client.getMutationCache().clear();
+  }
+
+  function replace(user: User | null) {
+    void client.cancelQueries();
+    forget();
     client.setQueryData(["me"], user);
   }
 
@@ -82,9 +87,16 @@ export function createSession() {
     request,
     me: {
       queryKey: ["me"],
+      // However fresh: another tab may just have signed in as someone else, and
+      // what is typed here would be saved to their account.
+      refetchOnWindowFocus: "always" as const,
       queryFn: async ({ signal }: { signal: AbortSignal }) => {
         try {
-          return await request<User>("me", { signal });
+          const user = await request<User>("me", { signal });
+          // Another tab may have signed in as someone else.
+          const held = client.getQueryData<User | null>(["me"]);
+          if (held && held._id !== user._id) forget();
+          return user;
         } catch (error) {
           if (error instanceof ApiError && error.status === 401) return null;
           throw error;

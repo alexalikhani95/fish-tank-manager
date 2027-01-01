@@ -12,6 +12,8 @@ test("installable shell: manifest, worker-served deep links, API pass-through an
     name: "Fish Tank Manager",
     display: "standalone",
     start_url: "/",
+    theme_color: "#0B5FB8",
+    background_color: "#EEF4F5",
   });
   expect(
     manifest.icons.map(
@@ -69,6 +71,10 @@ test("installable shell: manifest, worker-served deep links, API pass-through an
     return urls;
   });
   expect(cached).toContain("/index.html");
+  for (const font of ["figtree", "gabarito"])
+    expect(cached).toContainEqual(
+      expect.stringMatching(new RegExp(`^/assets/${font}-.*\\.woff2$`)),
+    );
   expect(cached.filter((url) => url.startsWith("/api"))).toEqual([]);
 
   // Offline with data already loaded: it stays visible with the banner.

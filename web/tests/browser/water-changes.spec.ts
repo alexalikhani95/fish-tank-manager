@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTank, openInApp, signIn, fits } from "./helpers";
+import { api, createTank, openInApp, openMore, signIn, fits } from "./helpers";
 
 test("WaterChange form: field errors, offline-disabled save, unconfirmed save, same-day order and separate logs", async ({
   page,
@@ -35,6 +35,9 @@ test("WaterChange form: field errors, offline-disabled save, unconfirmed save, s
     );
   }
   await date.fill("");
+  await save.click();
+  await expect(percent).toBeFocused();
+  await percent.fill("30");
   await save.click();
   await expect(date).toBeFocused();
   await expect(date).toHaveAccessibleDescription(
@@ -86,7 +89,9 @@ test("WaterChange form: field errors, offline-disabled save, unconfirmed save, s
   await page.unroute("**/api/v1/tanks/*/water-changes");
   await page.getByRole("link", { name: "check the log" }).click();
   await expect(page.getByRole("heading", { name: "Pond Tank" })).toBeVisible();
-  await expect(page.getByText("No water changes yet.")).toBeVisible();
+  await expect(
+    page.getByText("No water changes or water tests yet."),
+  ).toBeVisible();
   expect(posts).toBe(2);
 
   // Two entries on the same day: newest entry first.
@@ -100,10 +105,10 @@ test("WaterChange form: field errors, offline-disabled save, unconfirmed save, s
     await save.click();
     await expect(page.getByRole("status")).toContainText("Water change saved.");
   }
-  const entries = page.getByRole("list", { name: "Water change log" });
+  const entries = page.getByRole("list", { name: "History" });
   await expect(entries.getByRole("listitem")).toHaveText([
-    /2 Nov 2026.*10% replaced/,
-    /2 Nov 2026.*30% replaced/,
+    /10% replaced.*2 Nov 2026/,
+    /30% replaced.*2 Nov 2026/,
   ]);
   await expect(
     page.getByText("2 Nov 2026", { exact: true }).first(),
@@ -132,7 +137,9 @@ test("WaterChange form: field errors, offline-disabled save, unconfirmed save, s
   await expect(
     page.getByRole("heading", { name: "Shrimp Tank" }),
   ).toBeVisible();
-  await expect(page.getByText("No water changes yet.")).toBeVisible();
+  await expect(
+    page.getByText("No water changes or water tests yet."),
+  ).toBeVisible();
   expect(
     await page.evaluate(
       () => (window as unknown as { leaked: string[] }).leaked,
@@ -140,12 +147,12 @@ test("WaterChange form: field errors, offline-disabled save, unconfirmed save, s
   ).toEqual([]);
 
   // Each dashboard card has its own summary and logging link.
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(page.getByRole("link", { name: /^Pond Tank/ })).toContainText(
-    "Last water change: 2 Nov 2026",
+    "Last water change2 Nov 2026",
   );
   await expect(page.getByRole("link", { name: /^Shrimp Tank/ })).toContainText(
-    "No water changes yet.",
+    "Last water changeNone yet",
   );
   await page
     .getByRole("link", { name: "Log water change for Shrimp Tank" })
@@ -188,7 +195,8 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
       writes++;
   });
   await page.goto(`/tanks/${tankId}`);
-  const log = page.getByRole("list", { name: "Water change log" });
+  const log = page.getByRole("list", { name: "History" });
+  await openMore(page);
   await log
     .getByRole("link", { name: /^Edit water change/ })
     .first()
@@ -209,6 +217,7 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
   await percent.fill("45");
   await page.getByRole("link", { name: "Cancel", exact: true }).click();
   expect(writes).toBe(0);
+  await openMore(page);
   await log
     .getByRole("link", { name: /^Edit water change/ })
     .first()
@@ -242,14 +251,15 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
   await expect(page.getByRole("status")).toContainText("Water change saved.");
   expect(patch).toEqual({ at: "2026-10-01", percent: 45, note: "" });
   await expect(log.getByRole("listitem")).toHaveText([
-    /2 Nov 2026.*20% replaced/,
-    /1 Oct 2026.*45% replaced/,
+    /20% replaced.*2 Nov 2026/,
+    /45% replaced.*1 Oct 2026/,
   ]);
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Correction Tank/ }),
-  ).toContainText("Last water change: 2 Nov 2026");
+  ).toContainText("Last water change2 Nov 2026");
   await page.getByRole("link", { name: /^Correction Tank/ }).click();
+  await openMore(page);
   await log
     .getByRole("button", { name: /^Delete water change/ })
     .first()
@@ -272,6 +282,7 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
   await expect(dialog).not.toBeVisible();
   await expect(firstDelete).toBeFocused();
   expect(writes).toBe(2);
+  await openMore(page);
   await log
     .getByRole("button", { name: /^Delete water change/ })
     .first()
@@ -287,23 +298,26 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
   await expect(page.getByRole("status")).toContainText("Water change deleted.");
   await expect(page.getByRole("status")).toBeFocused();
   await expect(page.locator("dl").first()).toContainText("1 Oct 2026");
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Correction Tank/ }),
-  ).toContainText("Last water change: 1 Oct 2026");
+  ).toContainText("Last water change1 Oct 2026");
   await page.getByRole("link", { name: /^Correction Tank/ }).click();
+  await openMore(page);
   await log.getByRole("button", { name: /^Delete water change/ }).click();
   await dialog
     .getByRole("button", { name: "Delete water change", exact: true })
     .click();
-  await expect(page.getByText("No water changes yet.")).toBeVisible();
+  await expect(
+    page.getByText("No water changes or water tests yet."),
+  ).toBeVisible();
   await expect(page.locator("dl").first()).toContainText(
     "Last water changeNone yet",
   );
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Correction Tank/ }),
-  ).toContainText("No water changes yet.");
+  ).toContainText("Last water changeNone yet");
   await page.goto(`/tanks/${tankId}/water-change?id=${entries[0]._id}`);
   await expect(
     page.getByText("This water change is no longer available."),
@@ -330,8 +344,9 @@ test("lost correction responses refresh preloaded history and summaries without 
   }, tankId);
   await page.reload();
   await page.getByRole("link", { name: /^Lost correction Tank/ }).click();
-  const log = page.getByRole("list", { name: "Water change log" });
+  const log = page.getByRole("list", { name: "History" });
   await expect(log).toContainText("30% replaced");
+  await openMore(page);
   await log.getByRole("link", { name: /^Edit water change/ }).click();
   await page.getByLabel("Date", { exact: true }).fill("2026-10-01");
   let patches = 0;
@@ -369,10 +384,10 @@ test("lost correction responses refresh preloaded history and summaries without 
   await page.getByRole("link", { name: "check the log" }).click();
   await expect(log).toContainText("1 Oct 2026");
   await expect(page.locator("dl").first()).toContainText("1 Oct 2026");
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Lost correction Tank/ }),
-  ).toContainText("Last water change: 1 Oct 2026");
+  ).toContainText("Last water change1 Oct 2026");
   expect(patches).toBe(1);
   await page.getByRole("link", { name: /^Lost correction Tank/ }).click();
   await page.unroute(`**/api/v1/tanks/${tankId}/water-changes/${entry._id}`);
@@ -392,6 +407,7 @@ test("lost correction responses refresh preloaded history and summaries without 
       await route.abort("failed");
     },
   );
+  await openMore(page);
   await log.getByRole("button", { name: /^Delete water change/ }).click();
   const dialog = page.getByRole("dialog");
   await dialog
@@ -412,14 +428,16 @@ test("lost correction responses refresh preloaded history and summaries without 
   );
   await expect(dialog.getByRole("alert")).toBeFocused();
   await dialog.getByRole("button", { name: "Check the log" }).click();
-  await expect(page.getByText("No water changes yet.")).toBeVisible();
+  await expect(
+    page.getByText("No water changes or water tests yet."),
+  ).toBeVisible();
   await expect(page.locator("dl").first()).toContainText(
     "Last water changeNone yet",
   );
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Lost correction Tank/ }),
-  ).toContainText("No water changes yet.");
+  ).toContainText("Last water changeNone yet");
   expect(deletes).toBe(1);
 });
 
@@ -480,7 +498,7 @@ test("direct edit loading, retry, state isolation and entries removed elsewhere"
     page.getByText("This water change is no longer available."),
   ).toBeVisible();
   await page.getByRole("link", { name: "Back to Tank" }).click();
-  const log = page.getByRole("list", { name: "Water change log" });
+  const log = page.getByRole("list", { name: "History" });
   await expect(log.getByRole("listitem")).toHaveCount(1);
   await page.evaluate(
     async ({ tankId, id }) => {
@@ -490,6 +508,7 @@ test("direct edit loading, retry, state isolation and entries removed elsewhere"
     },
     { tankId, id: entries[0]._id },
   );
+  await openMore(page);
   await log.getByRole("button", { name: /^Delete water change/ }).click();
   await page
     .getByRole("dialog")
@@ -498,7 +517,9 @@ test("direct edit loading, retry, state isolation and entries removed elsewhere"
   await expect(page.getByRole("status")).toContainText(
     "This water change is no longer available.",
   );
-  await expect(page.getByText("No water changes yet.")).toBeVisible();
+  await expect(
+    page.getByText("No water changes or water tests yet."),
+  ).toBeVisible();
 });
 
 test("logging against a Tank removed elsewhere does not blame a WaterChange", async ({
@@ -571,8 +592,8 @@ test("after an unconfirmed edit, a field set back to its first value is still sa
     note: "",
   });
   await expect(page.getByText("Water change saved.")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Water change log" })).toHaveText(
-    /2 Nov 2026.*45% replaced/,
+  await expect(page.getByRole("list", { name: "History" })).toHaveText(
+    /45% replaced.*2 Nov 2026/,
   );
 });
 
@@ -582,7 +603,9 @@ test("an edit link waits for a fresh log, whatever the cached one says", async (
   await signIn(page);
   const tankId = await createTank(page, "Cached correction Tank", 40);
   await page.goto(`/tanks/${tankId}`);
-  await expect(page.getByText("No water changes yet.")).toBeVisible();
+  await expect(
+    page.getByText("No water changes or water tests yet."),
+  ).toBeVisible();
   const id = await createChange(page, tankId, 20);
   const logUrl = `**/api/v1/tanks/${tankId}/water-changes`;
   const holdLog = async () => {
@@ -636,8 +659,9 @@ test("reopening an edit after a lost save and failed refresh never prefills old 
   const tankId = await createTank(page, "Unrefreshed correction Tank", 40);
   const id = await createChange(page, tankId, 30);
   await page.goto(`/tanks/${tankId}`);
-  const log = page.getByRole("list", { name: "Water change log" });
+  const log = page.getByRole("list", { name: "History" });
   const edit = log.getByRole("link", { name: /^Edit water change/ });
+  await openMore(page);
   await edit.click();
   const date = page.getByLabel("Date", { exact: true });
   const percent = page.getByLabel("Percentage replaced (%)");
@@ -667,6 +691,7 @@ test("reopening an edit after a lost save and failed refresh never prefills old 
 
   await page.getByRole("link", { name: "check the log" }).click();
   await expect(log).toContainText("2 Nov 2026");
+  await openMore(page);
   await edit.click();
   await expect(
     page.getByText("We couldn’t load the water changes."),
@@ -680,7 +705,7 @@ test("reopening an edit after a lost save and failed refresh never prefills old 
   await save.click();
   expect((await patch).postDataJSON()).toEqual({ percent: 45 });
   await expect(page.getByText("Water change saved.")).toBeVisible();
-  await expect(log).toHaveText(/1 Oct 2026.*45% replaced/);
+  await expect(log).toHaveText(/45% replaced.*1 Oct 2026/);
 });
 
 test("a double-click sends one write, and a failed delete can be retried", async ({
@@ -701,6 +726,7 @@ test("a double-click sends one write, and a failed delete can be retried", async
   await expect(saved).toBeVisible();
   expect(writes).toEqual(["POST"]);
 
+  await openMore(page);
   await page.getByRole("link", { name: /^Edit water change/ }).click();
   await percent.fill("30");
   await save.dblclick();
@@ -710,6 +736,7 @@ test("a double-click sends one write, and a failed delete can be retried", async
   await page.reload();
   const entryUrl = `**/api/v1/tanks/${tankId}/water-changes/*`;
   await page.route(entryUrl, (route) => route.abort("failed"));
+  await openMore(page);
   await page.getByRole("button", { name: /^Delete water change/ }).click();
   const confirm = page
     .getByRole("dialog")
@@ -721,4 +748,74 @@ test("a double-click sends one write, and a failed delete can be retried", async
   await confirm.dblclick();
   await expect(page.getByText("Water change deleted.")).toBeVisible();
   expect(writes).toEqual(["POST", "PATCH", "DELETE", "DELETE"]);
+});
+
+test("the tank drains to the percentage, which quick picks fill", async ({
+  page,
+}) => {
+  await signIn(page);
+  await api(page, "me", "PATCH", { volumeUnit: "L" });
+  const id = await createTank(page, "Draining Tank", 125);
+  await page.goto(`/tanks/${id}/water-change`);
+  const percent = page.getByLabel("Percentage replaced (%)");
+  const pick = (name: string) => page.getByRole("button", { name });
+  const pressed = page.getByRole("button", { pressed: true });
+  const drained = page.locator("[data-drained]");
+  /** How much of the picture is covered, from its top. */
+  const covered = () =>
+    drained.evaluate((cover) => {
+      const own = cover.getBoundingClientRect();
+      const picture = cover.parentElement!.getBoundingClientRect();
+      return own.top === picture.top
+        ? Math.round((own.height / picture.height) * 100)
+        : "not from the top";
+    });
+
+  await expect(percent).toHaveValue("");
+  await expect(drained).toHaveCount(0);
+  await expect(page.getByText(/ out$/)).toHaveCount(0);
+  await expect(pressed).toHaveCount(0);
+
+  for (const [name, amount] of [
+    ["10%", "13 L out"],
+    ["20%", "25 L out"],
+    ["30%", "38 L out"],
+    ["50%", "63 L out"],
+  ]) {
+    await pick(name).click();
+    await expect(percent).toHaveValue(name.slice(0, -1));
+    await expect(pressed).toHaveText([name]);
+    await expect(page.getByText(amount, { exact: true })).toBeVisible();
+    expect(await covered()).toBe(parseInt(name));
+  }
+
+  // Any other percentage can still be typed, and a typed match is marked.
+  await percent.fill("45");
+  await expect(pressed).toHaveCount(0);
+  await expect(page.getByText("56 L out", { exact: true })).toBeVisible();
+  expect(await covered()).toBe(45);
+  await percent.fill("20");
+  await expect(pressed).toHaveText(["20%"]);
+
+  for (const value of ["101", "2.5", "0", ""]) {
+    await percent.fill(value);
+    await expect(drained).toHaveCount(0);
+    await expect(page.getByText(/ out$/)).toHaveCount(0);
+    await expect(pressed).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Save water change" }).click();
+  await expect(percent).toHaveAccessibleDescription(
+    "Enter a whole number from 1 to 100.",
+  );
+  expect(await fits(page)).toBe(true);
+
+  // A pick saves like a typed value, and an edit opens with it marked.
+  await pick("30%").click();
+  await page.getByRole("button", { name: "Save water change" }).click();
+  await expect(page.getByText("Water change saved.")).toBeVisible();
+  await openMore(page);
+  await page.getByRole("link", { name: /^Edit/ }).last().click();
+  await expect(percent).toHaveValue("30");
+  await expect(pressed).toHaveText(["30%"]);
+  expect(await covered()).toBe(30);
 });
