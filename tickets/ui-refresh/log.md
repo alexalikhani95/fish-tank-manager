@@ -22,3 +22,16 @@ VERDICT review-02 blockers=0 total=1 file=tickets/ui-refresh/checks/review-02.md
 note · relayed from the user's side chat: from ticket 04, builders check 390px only and run only their own pages' browser tests; the full suite, 320px and computer width are checked once before the PR
 03 build · opus · 161487
 built 03 cf20fdb
+04 build · opus · 159368
+built 04 68839da
+04 review · opus · 116813
+VERDICT review-04 blockers=0 total=1 file=tickets/ui-refresh/checks/review-04.md
+05 build · opus · 143573
+built 05 69fb642
+06 build · opus · 187921
+built 06 5067034
+note · photo.spec.ts "a picture that failed offline is tried again on reconnecting" failed once in 06 (4 list reads, not 5), then passed about 180 repeats; cause unknown, given to review-06
+06 review · opus · 121724
+VERDICT review-06 blockers=0 total=2 file=tickets/ui-refresh/checks/review-06.md
+07 build · opus · 139325
+built 07 b6088f5

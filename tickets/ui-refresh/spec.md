@@ -204,3 +204,10 @@ Nothing about what is stored changes, and the API does not change.
 - **The browser tests' `fits()` misses text overlapping inside the page.** Look at a screenshot.
 - **Put spaces outside `whitespace-nowrap` spans**, or the line cannot break there.
 - **Carried fixes:** ticket 05 gives the Trend's axes and tooltip palette colours (review-01); ticket 06 makes the back link on `/tanks/<id>/` (trailing slash) go to the Dashboard (review-02).
+- **Edit and Delete are not in the DOM until More is opened.** Tests use `openMore(page)` from the helpers, again after each return to the Tank.
+- **`tanks.spec.ts` leaves the shared User in UK gallons.** Set `volumeUnit` before asserting amounts.
+- **`formatReading` returns "7.0 —" for pH**; strip the dash where it is shown.
+- **Carried to 06:** the finding in review-04; four reading tiles wrap 3 + 1 at 320px, check how that looks.
+- **Moving Fish and Plants below Latest water test breaks `page.locator("dl").first()`** in the Tank-edit tests; Latest water test has lists of its own.
+- **Replace and Delete Photo are not in the DOM until Photo options is opened.** Tests use `openOptions`.
+- **`Heading` is the title without a back link**; `DayAgo` is the shared date display.
