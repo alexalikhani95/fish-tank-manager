@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router";
 import { tankQuery, refreshTankLogs, useOnline, type Tank } from "../client";
 import { ApiError, isGone, type User } from "../session";
+import { useOnScreen, useShowTank } from "../show-tank";
 import {
   dropDraft,
   filled,
@@ -53,6 +54,8 @@ export function TankForm({ tank }: { tank?: Tank }) {
   const user = useOutletContext<User>();
   const online = useOnline();
   const navigate = useNavigate();
+  const showTank = useShowTank();
+  const onScreen = useOnScreen();
   // Kept beyond this screen by keepDraft and saveTank; its unit and its original
   // stay as they were on opening, whatever is refetched meanwhile.
   const [form, setForm] = useState(() => openDraft(tank, user.volumeUnit));
@@ -76,10 +79,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
     void form.saving?.then((result) => {
       if (!open || !result) return;
       const { saved, unconfirmed } = result;
-      if (saved)
-        void navigate(`/tanks/${saved._id}`, {
-          state: original && { tankSaved: true },
-        });
+      if (saved) showTank(saved._id, original && { tankSaved: true });
       else {
         setForm((form) => ({ ...form, unconfirmed, saving: undefined }));
         setFailure(result);
@@ -88,7 +88,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
     return () => {
       open = false;
     };
-  }, [form.saving, original, navigate]);
+  }, [form.saving, original, showTank]);
   useEffect(() => {
     if (failure) feedback.current?.focus();
   }, [failure]);
@@ -264,6 +264,9 @@ export function TankForm({ tank }: { tank?: Tank }) {
           onClose={() => setDeleting(false)}
           onComplete={(alreadyGone) =>
             void navigate("/", {
+              // Back must not reopen this form. If the User already left it, the
+              // entry now shown is another screen's: keep that.
+              replace: onScreen(),
               state: {
                 removedTank: {
                   id: tank._id,

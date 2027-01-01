@@ -3,7 +3,6 @@ import { flushSync } from "react-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Link,
-  useNavigate,
   useOutletContext,
   useParams,
   useSearchParams,
@@ -18,6 +17,7 @@ import {
 } from "../client";
 import { ApiError, isGone, type User } from "../session";
 import { localToday } from "../day";
+import { useShowTank } from "../show-tank";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
 import { readingStep } from "../reading";
 import { temperatureText, toCelsius } from "../temperature";
@@ -177,7 +177,7 @@ function WaterTestForm({
   // Typed and prefilled numbers keep their unit if the preference changes meanwhile.
   const [temperatureUnit] = useState(user.temperatureUnit);
   const online = useOnline();
-  const navigate = useNavigate();
+  const showTank = useShowTank();
   const [at, setAt] = useState(entry?.at ?? localToday);
   // Compare with the values first shown, not a later background refetch.
   const [original] = useState(entry);
@@ -247,7 +247,7 @@ function WaterTestForm({
       if (error) return;
       // The Dashboard entry point may not have loaded a history query yet.
       await session.client.prefetchQuery(waterTestsQuery(tankId));
-      void navigate(`/tanks/${tankId}`, { state: { waterTestSaved: true } });
+      showTank(tankId, { waterTestSaved: true });
     },
   });
   useEffect(() => {

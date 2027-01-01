@@ -5,6 +5,7 @@ import { Link, useOutletContext } from "react-router";
 import { waterChangesQuery, waterTestsQuery } from "../client";
 import type { User } from "../session";
 import { mergeHistory, type HistoryEntry } from "../history";
+import { fromTank } from "../show-tank";
 import { PARAMETERS, type Parameter } from "../parameters";
 import { formatReading, readingStep, tested } from "../reading";
 import { temperatureText } from "../temperature";
@@ -194,6 +195,7 @@ function Entry({
         <div className="col-span-2 col-start-2 mt-3 flex flex-wrap gap-3">
           <Link
             to={`/tanks/${tankId}/${entry.type.replace(" ", "-")}?id=${entry._id}`}
+            state={fromTank}
             aria-label={`Edit ${entry.type}: ${context}`}
             className={buttonClass("secondary")}
           >

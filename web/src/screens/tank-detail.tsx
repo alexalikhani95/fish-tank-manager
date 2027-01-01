@@ -4,6 +4,7 @@ import { Droplet, TestTube } from "lucide-react";
 import { Link, useLocation, useOutletContext, useParams } from "react-router";
 import { tankQuery } from "../client";
 import { isGone, type User } from "../session";
+import { fromTank } from "../show-tank";
 import { formatVolume } from "../volume";
 import { BottomBar } from "../components/bottom-bar";
 import { DayAgo } from "../components/day-ago";
@@ -135,11 +136,19 @@ function TankDetail({ tankId }: { tankId: string }) {
         <TankHistory tankId={tankId} volumeLitres={volumeLitres} />
       </div>
       <BottomBar>
-        <Link to={`/tanks/${tankId}/water-change`} className={logLink}>
+        <Link
+          to={`/tanks/${tankId}/water-change`}
+          state={fromTank}
+          className={logLink}
+        >
           <Droplet aria-hidden size={16} className={logIcon} />
           Log water change
         </Link>
-        <Link to={`/tanks/${tankId}/water-test`} className={logLink}>
+        <Link
+          to={`/tanks/${tankId}/water-test`}
+          state={fromTank}
+          className={logLink}
+        >
           <TestTube aria-hidden size={16} className={logIcon} />
           Log water test
         </Link>

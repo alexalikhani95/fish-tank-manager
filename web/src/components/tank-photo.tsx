@@ -8,6 +8,7 @@ import {
   savePhoto,
   type PhotoUpload,
 } from "../photo";
+import { fromTank } from "../show-tank";
 import { BackLink } from "./back-link";
 import { DeleteDialog } from "./delete-dialog";
 import { DeletedMessage } from "./delete-log-entry";
@@ -182,6 +183,7 @@ export function TankPhoto({
             )}
             <IconLink
               to={`/tanks/${tank._id}/edit`}
+              state={fromTank}
               label="Edit Tank"
               icon={Pencil}
             />

@@ -3,7 +3,6 @@ import { flushSync } from "react-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Link,
-  useNavigate,
   useOutletContext,
   useParams,
   useSearchParams,
@@ -19,6 +18,7 @@ import {
 } from "../client";
 import { ApiError, isGone, type User } from "../session";
 import { localToday } from "../day";
+import { useShowTank } from "../show-tank";
 import { formatAmount } from "../volume";
 import { Button } from "../components/ui/button";
 import { buttonClass } from "../components/ui/button-class";
@@ -138,7 +138,7 @@ function WaterChangeForm({
   const { _id: tankId, name } = tank;
   const { volumeUnit } = useOutletContext<User>();
   const online = useOnline();
-  const navigate = useNavigate();
+  const showTank = useShowTank();
   // Values live only in this form's memory: kept on failure and while offline,
   // never persisted or replayed (lld.md → Server state).
   const [at, setAt] = useState(entry?.at ?? localToday);
@@ -179,7 +179,7 @@ function WaterChangeForm({
       if (error) setUnconfirmed(true);
       await refreshTankLogs(tankId);
       if (error) return;
-      void navigate(`/tanks/${tankId}`, { state: { saved: true } });
+      showTank(tankId, { saved: true });
     },
   });
   useEffect(() => {
