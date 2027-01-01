@@ -295,6 +295,13 @@ test("the banner crops the Photo and opens it whole", async ({ page }) => {
     await expect(dialog).toHaveCount(0);
     await expect(view).toBeFocused();
   }
+
+  // Logging a water change drains the same Photo.
+  await page.goto(`/tanks/${id}/water-change`);
+  await loaded(page);
+  await expect(controls(page).image).toHaveAccessibleName(
+    "Photo of Banner Tank",
+  );
 });
 
 test("a failure at any step keeps the current Photo and can be retried", async ({

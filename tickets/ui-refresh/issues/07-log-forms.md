@@ -12,11 +12,11 @@ Logging shows a draining tank and quick picks for a WaterChange, and compact row
 
 ## Acceptance criteria
 
-- [ ] The picture (Photo, else the drawn tank) is covered from the top by the percentage; percentage and amount sit on a White strip above it; empty or invalid shows a full tank and no amount.
-- [ ] Quick picks 10, 20, 30 and 50 fill the field, which stays editable; the match is pressed visibly and to assistive technology.
-- [ ] Water test rows match the spec; the matching step is outlined as the User types and none when empty or invalid; the scale is decorative.
-- [ ] Saving, editing, validation, offline and unconfirmed behaviour and wording are unchanged, for new and edited entries.
-- [ ] LLD updated where it describes these forms.
-- [ ] No sideways scrolling at 320px on either form, with errors showing.
+- [x] The picture (Photo, else the drawn tank) is covered from the top by the percentage; percentage and amount sit on a White strip above it; empty or invalid shows a full tank and no amount.
+- [x] Quick picks 10, 20, 30 and 50 fill the field, which stays editable; the match is pressed visibly and to assistive technology.
+- [x] Water test rows match the spec; the matching step is outlined as the User types and none when empty or invalid; the scale is decorative.
+- [x] Saving, editing, validation, offline and unconfirmed behaviour and wording are unchanged, for new and edited entries.
+- [x] LLD updated where it describes these forms.
+- [x] No sideways scrolling at 320px on either form, with errors showing.
 
 ## Comments

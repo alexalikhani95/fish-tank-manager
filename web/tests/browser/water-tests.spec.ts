@@ -1305,3 +1305,46 @@ test("a WaterTest edit compares with the values first shown, not a background re
     /1 Oct 2026.*Nitrate: 20 ppm.*pH: 7.0/,
   );
 });
+
+test("the matching colour step is outlined as a Reading is typed", async ({
+  page,
+}) => {
+  await signIn(page);
+  await api(page, "me", "PATCH", { temperatureUnit: "C" });
+  const id = await createTank(page, "Scale Tank", 60);
+  await page.goto(`/tanks/${id}/water-test`);
+  const scales = page.locator("[data-scale]");
+  await expect(scales).toHaveCount(4);
+  /** The outlined steps of each scale, in the order of the Parameters. */
+  const outlined = () =>
+    scales.evaluateAll((all) =>
+      all.map((scale) =>
+        [...scale.children].flatMap((step, index) =>
+          getComputedStyle(step).outlineStyle === "none" ? [] : [index + 1],
+        ),
+      ),
+    );
+  expect(await outlined()).toEqual([[], [], [], []]);
+
+  const ammonia = page.getByLabel("Ammonia (ppm)", { exact: true });
+  const nitrate = page.getByLabel("Nitrate (ppm)", { exact: true });
+  await ammonia.fill("0");
+  await page.getByLabel("Nitrite (ppm)", { exact: true }).fill("0.5");
+  await nitrate.fill("20");
+  await page.getByLabel("pH (—)", { exact: true }).fill("7.8");
+  expect(await outlined()).toEqual([[1], [3], [3], [5]]);
+  await nitrate.fill("200");
+  expect(await outlined()).toEqual([[1], [3], [5], [5]]);
+
+  // Nothing matches an empty or invalid Reading, and the errors fit.
+  await ammonia.fill(" ");
+  await nitrate.fill("-1");
+  expect(await outlined()).toEqual([[], [3], [], [5]]);
+  await page.getByLabel("Temperature (°C)", { exact: true }).fill("warm");
+  await page.getByRole("button", { name: "Save water test" }).click();
+  await expect(nitrate).toBeFocused();
+  await expect(nitrate).toHaveAccessibleDescription(
+    "Enter a number of at least 0 ppm.",
+  );
+  expect(await fits(page)).toBe(true);
+});

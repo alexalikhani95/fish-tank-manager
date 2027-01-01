@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { flushSync } from "react-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -19,6 +19,7 @@ import {
 import { ApiError, isGone, type User } from "../session";
 import { localToday } from "../day";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
+import { readingStep } from "../reading";
 import { temperatureText, toCelsius } from "../temperature";
 import { Button } from "../components/ui/button";
 import { buttonClass } from "../components/ui/button-class";
@@ -28,6 +29,8 @@ import { EditLogEntry } from "../components/edit-log-entry";
 import { TankError } from "../components/tank-error";
 import { Loading } from "../components/loading";
 import { Title } from "../components/title";
+import { Input } from "../components/ui/input";
+import { Label } from "../components/ui/label";
 
 export function LogWaterTestRoute() {
   const { tankId = "" } = useParams();
@@ -82,6 +85,82 @@ function readingInputs(
         ? temperatureText(value, temperatureUnit)
         : String(value),
     ]),
+  );
+}
+
+/** A test card's five colours, with the step matching `value` outlined. */
+function Scale({ parameter, value }: { parameter: Parameter; value?: number }) {
+  const match = value === undefined ? undefined : readingStep(parameter, value);
+  return (
+    <div aria-hidden data-scale className="mt-1.5 flex gap-1">
+      {[1, 2, 3, 4, 5].map((step) => (
+        <span
+          key={step}
+          className={`h-3.5 flex-1 rounded-sm ${step === match ? "outline-2 outline-offset-1 outline-ink" : ""}`}
+          style={{ background: `var(--color-${parameter}-${step})` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** One Parameter: its name and colours, its number field, and its error below. */
+function ReadingRow({
+  parameter,
+  unit,
+  invalid,
+  error,
+  value,
+  ...props
+}: ComponentProps<"input"> & {
+  parameter: Parameter;
+  unit: string;
+  invalid: boolean;
+  error: string;
+  value: string;
+}) {
+  const id = `test-${parameter}`;
+  return (
+    <div className="grid grid-cols-[1fr_7.5rem] items-center gap-x-3 py-2.5">
+      <div>
+        <Label htmlFor={id} className="text-base">
+          {PARAMETERS[parameter].label}
+          <span className="sr-only"> ({unit})</span>
+        </Label>
+        {readingStep(parameter, 0) && (
+          <Scale
+            parameter={parameter}
+            value={value.trim() === "" || invalid ? undefined : Number(value)}
+          />
+        )}
+      </div>
+      <div className="relative">
+        <Input
+          id={id}
+          autoComplete="off"
+          inputMode="decimal"
+          aria-invalid={!!error}
+          aria-describedby={`${id}-error`}
+          className={unit === "—" ? "" : "pr-12"}
+          value={value}
+          {...props}
+        />
+        {unit !== "—" && (
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-slate"
+          >
+            {unit}
+          </span>
+        )}
+      </div>
+      <p
+        id={`${id}-error`}
+        className="col-span-2 mt-1.5 text-sm text-red empty:mt-0"
+      >
+        {error}
+      </p>
+    </div>
   );
 }
 
@@ -252,37 +331,44 @@ function WaterTestForm({
           disabled={mutation.isPending}
           error={fieldError("at", atInvalid && "Enter the date of the test.")}
         />
-        <fieldset className="space-y-5">
-          <legend className="mb-3 font-semibold">
+        <fieldset>
+          <legend className="mb-2 font-semibold">
             Readings (enter at least one)
           </legend>
-          <p id="test-readings-error" className="text-sm text-red">
+          <p
+            id="test-readings-error"
+            className="mb-2 text-sm text-red empty:mb-0"
+          >
             {fieldError(
               "readings",
               entered.length === 0 && "Enter at least one Reading.",
             )}
           </p>
-          {parameterKeys.map((key) => (
-            <Field
-              key={key}
-              id={`test-${key}`}
-              label={`${PARAMETERS[key].label} (${unit(key)})`}
-              inputMode="decimal"
-              value={values[key] ?? ""}
-              onChange={(e) => setValues({ ...values, [key]: e.target.value })}
-              disabled={mutation.isPending}
-              error={
-                fieldError(
-                  `readings.${key}`,
-                  invalid.includes(key) &&
-                    `Enter a number of at least ${minimum(key)} ${unit(key)}.`,
-                ) ||
-                (checked && entered.length === 0 && key === "ammonia"
-                  ? "Enter at least one Reading."
-                  : "")
-              }
-            />
-          ))}
+          <div className="divide-y divide-mist rounded-2xl bg-white px-3.5">
+            {parameterKeys.map((key) => (
+              <ReadingRow
+                key={key}
+                parameter={key}
+                unit={unit(key)}
+                invalid={invalid.includes(key)}
+                value={values[key] ?? ""}
+                onChange={(e) =>
+                  setValues({ ...values, [key]: e.target.value })
+                }
+                disabled={mutation.isPending}
+                error={
+                  fieldError(
+                    `readings.${key}`,
+                    invalid.includes(key) &&
+                      `Enter a number of at least ${minimum(key)} ${unit(key)}.`,
+                  ) ||
+                  (checked && entered.length === 0 && key === "ammonia"
+                    ? "Enter at least one Reading."
+                    : "")
+                }
+              />
+            ))}
+          </div>
         </fieldset>
         <Field
           id="test-note"

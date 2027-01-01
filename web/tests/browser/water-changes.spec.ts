@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createTank, openInApp, openMore, signIn, fits } from "./helpers";
+import { api, createTank, openInApp, openMore, signIn, fits } from "./helpers";
 
 test("WaterChange form: field errors, offline-disabled save, unconfirmed save, same-day order and separate logs", async ({
   page,
@@ -745,4 +745,74 @@ test("a double-click sends one write, and a failed delete can be retried", async
   await confirm.dblclick();
   await expect(page.getByText("Water change deleted.")).toBeVisible();
   expect(writes).toEqual(["POST", "PATCH", "DELETE", "DELETE"]);
+});
+
+test("the tank drains to the percentage, which quick picks fill", async ({
+  page,
+}) => {
+  await signIn(page);
+  await api(page, "me", "PATCH", { volumeUnit: "L" });
+  const id = await createTank(page, "Draining Tank", 125);
+  await page.goto(`/tanks/${id}/water-change`);
+  const percent = page.getByLabel("Percentage replaced (%)");
+  const pick = (name: string) => page.getByRole("button", { name });
+  const pressed = page.getByRole("button", { pressed: true });
+  const drained = page.locator("[data-drained]");
+  /** How much of the picture is covered, from its top. */
+  const covered = () =>
+    drained.evaluate((cover) => {
+      const own = cover.getBoundingClientRect();
+      const picture = cover.parentElement!.getBoundingClientRect();
+      return own.top === picture.top
+        ? Math.round((own.height / picture.height) * 100)
+        : "not from the top";
+    });
+
+  await expect(percent).toHaveValue("");
+  await expect(drained).toHaveCount(0);
+  await expect(page.getByText(/ out$/)).toHaveCount(0);
+  await expect(pressed).toHaveCount(0);
+
+  for (const [name, amount] of [
+    ["10%", "13 L out"],
+    ["20%", "25 L out"],
+    ["30%", "38 L out"],
+    ["50%", "63 L out"],
+  ]) {
+    await pick(name).click();
+    await expect(percent).toHaveValue(name.slice(0, -1));
+    await expect(pressed).toHaveText([name]);
+    await expect(page.getByText(amount, { exact: true })).toBeVisible();
+    expect(await covered()).toBe(parseInt(name));
+  }
+
+  // Any other percentage can still be typed, and a typed match is marked.
+  await percent.fill("45");
+  await expect(pressed).toHaveCount(0);
+  await expect(page.getByText("56 L out", { exact: true })).toBeVisible();
+  expect(await covered()).toBe(45);
+  await percent.fill("20");
+  await expect(pressed).toHaveText(["20%"]);
+
+  for (const value of ["101", "2.5", "0", ""]) {
+    await percent.fill(value);
+    await expect(drained).toHaveCount(0);
+    await expect(page.getByText(/ out$/)).toHaveCount(0);
+    await expect(pressed).toHaveCount(0);
+  }
+  await page.getByRole("button", { name: "Save water change" }).click();
+  await expect(percent).toHaveAccessibleDescription(
+    "Enter a whole number from 1 to 100.",
+  );
+  expect(await fits(page)).toBe(true);
+
+  // A pick saves like a typed value, and an edit opens with it marked.
+  await pick("30%").click();
+  await page.getByRole("button", { name: "Save water change" }).click();
+  await expect(page.getByText("Water change saved.")).toBeVisible();
+  await openMore(page);
+  await page.getByRole("link", { name: /^Edit/ }).last().click();
+  await expect(percent).toHaveValue("30");
+  await expect(pressed).toHaveText(["30%"]);
+  expect(await covered()).toBe(30);
 });
