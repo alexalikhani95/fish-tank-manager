@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createTank, signIn } from "./helpers";
+import { createTank, fits, signIn } from "./helpers";
 
 test("Add Tank in a UK-gallon preference: field errors, unconfirmed create, Tank switch and missing Tank", async ({
   page,
@@ -117,4 +117,75 @@ test("Add Tank in a UK-gallon preference: field errors, unconfirmed create, Tank
   await expect(
     page.getByRole("heading", { name: "Tank not found" }),
   ).toBeFocused();
+});
+
+test("Dashboard cards show each Tank's last dates and log links, stacked on a phone and side by side on a computer", async ({
+  page,
+}) => {
+  await signIn(page);
+  const long = `Long ${"name".repeat(18)}`;
+  const tank = { volumeLitres: 125, photoUrl: null };
+  const tanks = [
+    { ...tank, _id: "b", name: "Living room", lastWaterChangeAt: "2026-11-01" },
+    { ...tank, _id: "a", name: long, lastWaterTestAt: "2026-10-01" },
+  ];
+  let reply: object = { json: tanks };
+  await page.route("**/api/v1/tanks", (route) => route.fulfill(reply));
+  await page.clock.setFixedTime(new Date(2026, 10, 13, 12));
+  await page.goto("/");
+
+  const cards = page.getByRole("main").getByRole("listitem");
+  await expect(cards).toHaveCount(2);
+  const [first, second] = [cards.nth(0), cards.nth(1)];
+  await expect(first).toContainText(/Living room(125 L|27 UK gal)/);
+  await expect(first).toContainText(
+    "Last water change1 Nov 2026 (12 days ago)Last water testNone yet",
+  );
+  await expect(second).toContainText(
+    "Last water changeNone yetLast water test1 Oct 2026 (43 days ago)",
+  );
+  const open = first.getByRole("link", { name: /^Living room \d/ });
+  await expect(open).toHaveAttribute("href", "/tanks/b");
+  await expect(open.locator("svg")).toBeVisible(); // the drawn tank
+  for (const [label, text, path] of [
+    ["Log water change for Living room", "Water change", "water-change"],
+    ["Log water test for Living room", "Water test", "water-test"],
+  ]) {
+    const link = first.getByRole("link", { name: label, exact: true });
+    await expect(link).toHaveText(text);
+    await expect(link).toHaveAttribute("href", `/tanks/b/${path}`);
+    expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+
+  const boxes = async () => [
+    (await first.boundingBox())!,
+    (await second.boundingBox())!,
+  ];
+  let [a, b] = await boxes();
+  expect(b.x).toBe(a.x);
+  expect(b.y).toBeGreaterThanOrEqual(a.y + a.height);
+  expect(await fits(page)).toBe(true);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  [a, b] = await boxes();
+  expect(b.y).toBe(a.y);
+  expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
+  expect(a.width).toBeGreaterThanOrEqual(288);
+  await page.setViewportSize({ width: 320, height: 740 });
+
+  // With no Tanks, and with no list at all, Add Tank is still offered.
+  const add = page.getByRole("link", { name: "Add Tank" });
+  reply = { json: [] };
+  await page.reload();
+  await expect(page.getByText("No Tanks yet")).toBeVisible();
+  await expect(
+    page.getByText("Add your first Tank to start its log."),
+  ).toBeVisible();
+  await expect(add).toBeVisible();
+  reply = { status: 500 };
+  await page.reload();
+  await expect(page.getByText("We couldn’t load your Tanks")).toBeVisible();
+  await expect(add).toBeVisible();
+  reply = { json: tanks };
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(cards).toHaveCount(2);
 });

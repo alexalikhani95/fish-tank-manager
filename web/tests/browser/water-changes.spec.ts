@@ -142,10 +142,10 @@ test("WaterChange form: field errors, offline-disabled save, unconfirmed save, s
   // Each dashboard card has its own summary and logging link.
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(page.getByRole("link", { name: /^Pond Tank/ })).toContainText(
-    "Last water change: 2 Nov 2026",
+    "Last water change2 Nov 2026",
   );
   await expect(page.getByRole("link", { name: /^Shrimp Tank/ })).toContainText(
-    "No water changes yet.",
+    "Last water changeNone yet",
   );
   await page
     .getByRole("link", { name: "Log water change for Shrimp Tank" })
@@ -248,7 +248,7 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Correction Tank/ }),
-  ).toContainText("Last water change: 2 Nov 2026");
+  ).toContainText("Last water change2 Nov 2026");
   await page.getByRole("link", { name: /^Correction Tank/ }).click();
   await log
     .getByRole("button", { name: /^Delete water change/ })
@@ -290,7 +290,7 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Correction Tank/ }),
-  ).toContainText("Last water change: 1 Oct 2026");
+  ).toContainText("Last water change1 Oct 2026");
   await page.getByRole("link", { name: /^Correction Tank/ }).click();
   await log.getByRole("button", { name: /^Delete water change/ }).click();
   await dialog
@@ -303,7 +303,7 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Correction Tank/ }),
-  ).toContainText("No water changes yet.");
+  ).toContainText("Last water changeNone yet");
   await page.goto(`/tanks/${tankId}/water-change?id=${entries[0]._id}`);
   await expect(
     page.getByText("This water change is no longer available."),
@@ -372,7 +372,7 @@ test("lost correction responses refresh preloaded history and summaries without 
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Lost correction Tank/ }),
-  ).toContainText("Last water change: 1 Oct 2026");
+  ).toContainText("Last water change1 Oct 2026");
   expect(patches).toBe(1);
   await page.getByRole("link", { name: /^Lost correction Tank/ }).click();
   await page.unroute(`**/api/v1/tanks/${tankId}/water-changes/${entry._id}`);
@@ -419,7 +419,7 @@ test("lost correction responses refresh preloaded history and summaries without 
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Lost correction Tank/ }),
-  ).toContainText("No water changes yet.");
+  ).toContainText("Last water changeNone yet");
   expect(deletes).toBe(1);
 });
 

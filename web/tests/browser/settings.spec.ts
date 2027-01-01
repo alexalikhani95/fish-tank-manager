@@ -38,8 +38,8 @@ test("saved units reach every screen without a reload, and stored values stay", 
   await page.goto("/");
   const card = page.getByRole("link", { name: /^Units Tank/ });
   await expect(card).toContainText("100 L");
-  await expect(card).toContainText(/Last water change: .+ \(12 days ago\)/);
-  await expect(card).toContainText(/Last water test: .+ \(yesterday\)/);
+  await expect(card).toContainText(/Last water change.+ \(12 days ago\)/);
+  await expect(card).toContainText(/Last water test.+ \(yesterday\)/);
   await card.click();
   const changes = page.getByRole("list", { name: "Water change log" });
   const tests = page.getByRole("list", { name: "Water test log" });

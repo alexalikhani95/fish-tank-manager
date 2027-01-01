@@ -43,8 +43,7 @@ export function TankImage({
       refetch();
     }
   }, [online, failed, refetch]);
-  if (!tank.photoUrl) return null;
-  if (failed) return fallback;
+  if (!tank.photoUrl || failed) return fallback;
   return (
     <img
       src={tank.photoUrl}
@@ -97,7 +96,11 @@ export function TankPhoto({
         readAt={readAt}
         refetch={refetch}
         className="block max-h-96 max-w-full rounded-md"
-        fallback={<p className="text-slate">The Photo couldn’t be loaded.</p>}
+        fallback={
+          tank.photoUrl && (
+            <p className="text-slate">The Photo couldn’t be loaded.</p>
+          )
+        }
       />
       {pending && <p role="status">{upload.step}</p>}
       {upload.outcome === "saved" && (

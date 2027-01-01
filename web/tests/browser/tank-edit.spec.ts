@@ -258,7 +258,7 @@ test("deleting a Tank asks first, sends one request and leaves other Tanks alone
   await expect(page.getByRole("heading", { name: "Your Tanks" })).toBeFocused();
   await expect(page.getByText("Going Tank deleted.")).toBeVisible();
   await expect(page.getByRole("link", { name: /^Staying Tank/ })).toContainText(
-    "Last water change: 2 Nov 2026",
+    "Last water change2 Nov 2026",
   );
   await expect(page.getByRole("link", { name: /^Going Tank/ })).toHaveCount(0);
   expect(writes).toHaveLength(1);

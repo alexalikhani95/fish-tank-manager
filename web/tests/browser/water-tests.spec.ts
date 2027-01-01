@@ -49,7 +49,7 @@ test("WaterTests save partial Readings, preserve zero and show history and both 
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^WaterTest Tank/ }),
-  ).toContainText("Last water test: 2 Nov 2026");
+  ).toContainText("Last water test2 Nov 2026");
   await page.goto(`/tanks/${id}`);
   await page.getByRole("link", { name: "Log water test", exact: true }).click();
   await page.getByLabel("Date", { exact: true }).fill("2026-11-03");
@@ -374,7 +374,7 @@ test("a committed but unconfirmed WaterTest refreshes cached history before chec
   await createTank(page, "Unconfirmed Tank", 40);
   await page.goto("/");
   const card = page.getByRole("link", { name: /^Unconfirmed Tank/ });
-  await expect(card).toContainText("No water tests yet.");
+  await expect(card).toContainText("Last water testNone yet");
   await card.click();
   await expect(
     page.getByRole("heading", { name: "Unconfirmed Tank", exact: true }),
@@ -413,7 +413,7 @@ test("a committed but unconfirmed WaterTest refreshes cached history before chec
     page.getByText("Last water test", { exact: true }).locator(".."),
   ).toContainText("5 Nov 2026");
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
-  await expect(card).toContainText("Last water test: 5 Nov 2026");
+  await expect(card).toContainText("Last water test5 Nov 2026");
   expect(posts).toBe(1);
 });
 
@@ -625,7 +625,7 @@ test("corrects and deletes WaterTests, with current summaries and Trend", async 
   await expect(lastTest).toContainText("1 Aug 2026");
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   const card = page.getByRole("link", { name: /^Test correction Tank/ });
-  await expect(card).toContainText("Last water test: 1 Aug 2026");
+  await expect(card).toContainText("Last water test1 Aug 2026");
   await card.click();
   await remove.click();
   await confirm();
@@ -633,7 +633,7 @@ test("corrects and deletes WaterTests, with current summaries and Trend", async 
   await expect(trend).toHaveCount(0);
   await expect(lastTest).toContainText("None yet");
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
-  await expect(card).toContainText("No water tests yet.");
+  await expect(card).toContainText("Last water testNone yet");
 });
 
 test("a Fahrenheit edit never rewrites an untouched temperature", async ({
@@ -767,7 +767,7 @@ test("lost WaterTest correction responses refresh cached history and summaries w
   await expect(log).toContainText("1 Oct 2026");
   await expect(lastTest).toContainText("1 Oct 2026");
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
-  await expect(card).toContainText("Last water test: 1 Oct 2026");
+  await expect(card).toContainText("Last water test1 Oct 2026");
   await card.click();
   expect(writes).toEqual(["PATCH"]);
 
@@ -788,7 +788,7 @@ test("lost WaterTest correction responses refresh cached history and summaries w
   await expect(page.getByText("No water tests yet.")).toBeVisible();
   await expect(lastTest).toContainText("None yet");
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
-  await expect(card).toContainText("No water tests yet.");
+  await expect(card).toContainText("Last water testNone yet");
   expect(writes).toEqual(["PATCH", "DELETE"]);
 });
 

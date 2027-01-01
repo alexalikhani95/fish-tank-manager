@@ -152,11 +152,11 @@ test("empty install: signup → Tank → logout → login → WaterChange → re
   await expect(log).toContainText("25% replaced");
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(page.getByRole("link", { name: /^River Tank/ })).toContainText(
-    "Last water change: 1 Nov 2026",
+    "Last water change1 Nov 2026",
   );
   await page.reload();
   await expect(page.getByRole("link", { name: /^River Tank/ })).toContainText(
-    "Last water change: 1 Nov 2026",
+    "Last water change1 Nov 2026",
   );
   expect(await fits(page)).toBe(true);
   await page.route("**/api/v1/auth/logout", (route) =>

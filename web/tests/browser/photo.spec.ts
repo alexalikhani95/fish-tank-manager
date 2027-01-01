@@ -579,6 +579,7 @@ test("a Photo that fails to load is left out, after one refetch", async ({
   await page.waitForTimeout(500);
   expect(reads).toBe(2);
   await expect(card.getByRole("img")).toHaveCount(0);
+  await expect(card.locator("svg")).toBeVisible(); // the drawn tank
 
   // An expired link: the first URL fails, the refetched one works.
   reads = 0;
