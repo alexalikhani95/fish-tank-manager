@@ -39,16 +39,22 @@ export function AuthForm({ signup }: { signup: boolean }) {
           ? error.message
           : "Unable to connect. Your sign-in was not confirmed. Please try again.";
   return (
-    <section>
-      <TankScene className="mb-6 h-44 w-full rounded-md" />
+    // The scene fills the top of the column, below any offline message.
+    <section className="first:-mt-4">
+      <div className="-mx-gutter mb-6 h-56 overflow-hidden sm:h-72 sm:rounded-b-md">
+        <TankScene className="size-full" />
+      </div>
+      <p className="mb-5 font-heading text-3xl font-bold tracking-tight">
+        Fish Tank Manager
+      </p>
       <h1
         ref={title}
         tabIndex={-1}
-        className="mb-2 text-3xl font-bold tracking-tight"
+        className="mb-1 text-xl font-semibold outline-offset-4"
       >
         {signup ? "Create your User" : "Welcome back"}
       </h1>
-      <p className="mb-8 text-slate">
+      <p className="mb-6 text-slate">
         {signup
           ? "Set up the first User to start caring for your Tanks."
           : "Sign in to your aquarium log."}

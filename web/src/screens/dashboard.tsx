@@ -1,10 +1,12 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Settings2 as SettingsIcon } from "lucide-react";
 import { Link, useLocation, useOutletContext } from "react-router";
 import { refreshTanks, session, type Tank } from "../client";
 import type { User } from "../session";
 import { formatDayAgo } from "../day";
 import { formatVolume } from "../volume";
+import { IconLink } from "../components/icon-link";
 import { TankImage } from "../components/tank-photo";
 import { Title } from "../components/title";
 import { Unavailable } from "../components/unavailable";
@@ -30,7 +32,13 @@ export function Dashboard() {
   const shown = tanks.data?.filter((tank) => tank._id !== removed?.id) ?? [];
   return (
     <section>
-      <Title>Your Tanks</Title>
+      <Title
+        action={
+          <IconLink to="/settings" label="Settings" icon={SettingsIcon} />
+        }
+      >
+        Your Tanks
+      </Title>
       {removed && (
         <p
           role="status"

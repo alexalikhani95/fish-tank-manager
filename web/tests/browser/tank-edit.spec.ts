@@ -108,7 +108,7 @@ test("editing sends only what changed, checks each field and shows brand and mod
     brand: "",
     model: "Flex",
   });
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(page.getByRole("link", { name: /^Renamed Tank/ })).toBeVisible();
 });
 

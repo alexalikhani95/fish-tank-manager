@@ -193,7 +193,7 @@ test("a Photo is re-encoded upright, shown, replaced and deleted", async ({
   await page.reload();
   await loaded(page);
 
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   const card = page.getByRole("link", { name: /Photo Tank 100 L/ });
   await expect(
     card.getByRole("img", { name: "Photo of Photo Tank" }),
@@ -421,6 +421,8 @@ test("signing out drops an upload before it is confirmed", async ({ page }) => {
   const uploading = page.getByText("Uploading your Photo…");
   await expect(uploading).toBeVisible();
 
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Password", { exact: true }).fill(password);
@@ -670,7 +672,7 @@ test("a picture that failed offline is tried again on reconnecting", async ({
 
   works = false;
   await context.setOffline(true);
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(card).toBeVisible();
   await expect(card.getByRole("img")).toHaveCount(0);
   expect(reads).toBe(2);
@@ -732,7 +734,7 @@ test("a Photo deletion that finishes late leaves a newer upload alone", async ({
   await input.setInputFiles(red);
   await expect(saved).toBeVisible();
 
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   const card = page.getByRole("link", { name: /Late Delete Tank 100 L/ });
   await card.click();
   const releaseDelete = await hold(page, "**/photo", "DELETE", (route) =>

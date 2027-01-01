@@ -7,6 +7,7 @@ import { WaterTestLog } from "./water-test-log";
 import { formatVolume } from "../volume";
 import { TankError } from "../components/tank-error";
 import { TankPhoto } from "../components/tank-photo";
+import { Loading } from "../components/loading";
 import { Title } from "../components/title";
 import { WaterChangeLog } from "./water-change-log";
 
@@ -28,7 +29,7 @@ function TankDetail({ tankId }: { tankId: string }) {
   // Tank has since been deleted.
   const gone = isGone(tank.error);
   if (!tank.data || gone) {
-    if (tank.isPending) return <p role="status">Loading Tank…</p>;
+    if (tank.isPending) return <Loading>Loading Tank…</Loading>;
     return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
   }
   const last = tank.data.lastWaterChangeAt;

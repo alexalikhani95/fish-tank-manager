@@ -21,9 +21,12 @@ import { localToday } from "../day";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
 import { temperatureText, toCelsius } from "../temperature";
 import { Button } from "../components/ui/button";
+import { buttonClass } from "../components/ui/button-class";
+import { BottomBar } from "../components/bottom-bar";
 import { Field } from "../components/field";
 import { EditLogEntry } from "../components/edit-log-entry";
 import { TankError } from "../components/tank-error";
+import { Loading } from "../components/loading";
 import { Title } from "../components/title";
 
 export function LogWaterTestRoute() {
@@ -52,7 +55,6 @@ function LogWaterTest({
   if (tank.data && !gone)
     return entryId !== null ? (
       <EditLogEntry
-        tankId={tankId}
         entryId={entryId}
         query={waterTestsQuery(tankId)}
         label="water test"
@@ -64,7 +66,7 @@ function LogWaterTest({
     ) : (
       <WaterTestForm tankId={tankId} name={tank.data.name} />
     );
-  if (tank.isPending) return <p role="status">Loading Tank…</p>;
+  if (tank.isPending) return <Loading>Loading Tank…</Loading>;
   return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
 }
 
@@ -184,12 +186,13 @@ function WaterTestForm({
       .join(". ");
   const atInvalid = !/^\d{4}-\d{2}-\d{2}$/.test(at);
   return (
-    <section>
+    <section className="flex flex-1 flex-col">
       <Title>{original ? "Edit water test" : "Log water test"}</Title>
-      <p className="-mt-4 mb-6 break-words text-slate">{name}</p>
+      <p className="-mt-2 mb-5 break-words text-slate">{name}</p>
       <form
+        id="test-form"
         noValidate
-        className="space-y-5"
+        className="mb-6 space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
           flushSync(() => setChecked(true));
@@ -289,22 +292,25 @@ function WaterTestForm({
           disabled={mutation.isPending}
           error={fieldError("note", false)}
         />
+      </form>
+      <BottomBar>
+        {original && !mutation.isPending && (
+          <Link
+            to={`/tanks/${tankId}`}
+            className={buttonClass("secondary", "min-h-12")}
+          >
+            Cancel
+          </Link>
+        )}
         <Button
           type="submit"
+          form="test-form"
           disabled={!online || mutation.isPending || !changed || gone}
-          className="min-h-12 w-full"
+          className="min-h-12 flex-1"
         >
           {mutation.isPending ? "Saving…" : "Save water test"}
         </Button>
-      </form>
-      {original && !mutation.isPending && (
-        <Link
-          to={`/tanks/${tankId}`}
-          className="mt-4 inline-flex min-h-11 items-center"
-        >
-          Cancel
-        </Link>
-      )}
+      </BottomBar>
     </section>
   );
 }

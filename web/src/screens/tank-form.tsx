@@ -14,10 +14,13 @@ import { ApiError, isGone, type User } from "../session";
 import { newRow, rowId, type TankRow } from "../tank-rows";
 import { toLitres, volumeLabels, volumeText } from "../volume";
 import { Button } from "../components/ui/button";
+import { buttonClass } from "../components/ui/button-class";
+import { BottomBar } from "../components/bottom-bar";
 import { DeleteDialog } from "../components/delete-dialog";
 import { Field } from "../components/field";
 import { TankRows } from "../components/tank-rows";
 import { TankError } from "../components/tank-error";
+import { Loading } from "../components/loading";
 import { Title } from "../components/title";
 
 export function EditTankRoute() {
@@ -33,7 +36,7 @@ function EditTank({ tankId }: { tankId: string }) {
   const [opened, setOpened] = useState(false);
   if (!opened && tank.isFetchedAfterMount && tank.isSuccess) setOpened(true);
   if (opened && tank.data) return <TankForm tank={tank.data} />;
-  if (tank.isFetching || !tank.error) return <p role="status">Loading Tank…</p>;
+  if (tank.isFetching || !tank.error) return <Loading>Loading Tank…</Loading>;
   return <TankError error={tank.error} retry={() => void tank.refetch()} />;
 }
 
@@ -185,9 +188,10 @@ export function TankForm({ tank }: { tank?: Tank }) {
         rowId(kind, row.key, part),
       );
   return (
-    <section>
+    <section className="flex flex-1 flex-col">
       <Title>{original ? "Edit Tank" : "Add Tank"}</Title>
       <form
+        id="tank-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -209,7 +213,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
             });
           }
         }}
-        className="space-y-5"
+        className="mb-6 space-y-5"
       >
         {error && (
           <div
@@ -288,34 +292,16 @@ export function TankForm({ tank }: { tank?: Tank }) {
           error={fieldError("plants", "tank-plants")}
           rowError={rowError("plants")}
         />
-        <Button
-          type="submit"
-          disabled={!online || mutation.isPending || !changed || gone}
-          className="min-h-12 w-full"
-        >
-          {mutation.isPending
-            ? "Saving…"
-            : original
-              ? "Save Tank"
-              : "Create Tank"}
-        </Button>
       </form>
       {tank && !mutation.isPending && (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <Link
-            to={`/tanks/${tank._id}`}
-            className="inline-flex min-h-11 items-center"
-          >
-            Cancel
-          </Link>
-          <Button
-            type="button"
-            variant="delete"
-            onClick={() => setDeleting(true)}
-          >
-            Delete Tank
-          </Button>
-        </div>
+        <Button
+          type="button"
+          variant="delete"
+          className="mb-6 min-h-12"
+          onClick={() => setDeleting(true)}
+        >
+          Delete Tank
+        </Button>
       )}
       {tank && deleting && (
         <DeleteDialog
@@ -353,6 +339,28 @@ export function TankForm({ tank }: { tank?: Tank }) {
           </p>
         </DeleteDialog>
       )}
+      <BottomBar>
+        {tank && !mutation.isPending && (
+          <Link
+            to={`/tanks/${tank._id}`}
+            className={buttonClass("secondary", "min-h-12")}
+          >
+            Cancel
+          </Link>
+        )}
+        <Button
+          type="submit"
+          form="tank-form"
+          disabled={!online || mutation.isPending || !changed || gone}
+          className="min-h-12 flex-1"
+        >
+          {mutation.isPending
+            ? "Saving…"
+            : original
+              ? "Save Tank"
+              : "Create Tank"}
+        </Button>
+      </BottomBar>
     </section>
   );
 }

@@ -13,9 +13,12 @@ import {
 import { ApiError, isGone } from "../session";
 import { localToday } from "../day";
 import { Button } from "../components/ui/button";
+import { buttonClass } from "../components/ui/button-class";
+import { BottomBar } from "../components/bottom-bar";
 import { Field } from "../components/field";
 import { TankError } from "../components/tank-error";
 import { EditLogEntry } from "../components/edit-log-entry";
+import { Loading } from "../components/loading";
 import { Title } from "../components/title";
 
 export function LogWaterChangeRoute() {
@@ -44,7 +47,6 @@ function LogWaterChange({
   if (tank.data && !gone)
     return entryId !== null ? (
       <EditLogEntry
-        tankId={tankId}
         entryId={entryId}
         query={waterChangesQuery(tankId)}
         label="water change"
@@ -60,7 +62,7 @@ function LogWaterChange({
     ) : (
       <WaterChangeForm tankId={tankId} name={tank.data.name} />
     );
-  if (tank.isPending) return <p role="status">Loading Tank…</p>;
+  if (tank.isPending) return <Loading>Loading Tank…</Loading>;
   return <TankError error={tank.error!} retry={() => void tank.refetch()} />;
 }
 
@@ -144,10 +146,11 @@ function WaterChangeForm({
   );
   const noteError = fieldError("note", false);
   return (
-    <section>
+    <section className="flex flex-1 flex-col">
       <Title>{original ? "Edit water change" : "Log water change"}</Title>
-      <p className="-mt-4 mb-6 break-words text-slate">{name}</p>
+      <p className="-mt-2 mb-5 break-words text-slate">{name}</p>
       <form
+        id="change-form"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -171,7 +174,7 @@ function WaterChangeForm({
             });
           }
         }}
-        className="space-y-5"
+        className="mb-6 space-y-5"
       >
         {error && (
           <div
@@ -223,22 +226,25 @@ function WaterChangeForm({
           disabled={mutation.isPending}
           error={noteError}
         />
+      </form>
+      <BottomBar>
+        {original && !mutation.isPending && (
+          <Link
+            to={`/tanks/${tankId}`}
+            className={buttonClass("secondary", "min-h-12")}
+          >
+            Cancel
+          </Link>
+        )}
         <Button
           type="submit"
+          form="change-form"
           disabled={!online || mutation.isPending || !changed || gone}
-          className="min-h-12 w-full"
+          className="min-h-12 flex-1"
         >
           {mutation.isPending ? "Saving…" : "Save water change"}
         </Button>
-      </form>
-      {original && !mutation.isPending && (
-        <Link
-          to={`/tanks/${tankId}`}
-          className="mt-4 inline-flex min-h-11 items-center"
-        >
-          Cancel
-        </Link>
-      )}
+      </BottomBar>
     </section>
   );
 }

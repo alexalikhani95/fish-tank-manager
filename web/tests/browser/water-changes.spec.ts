@@ -140,7 +140,7 @@ test("WaterChange form: field errors, offline-disabled save, unconfirmed save, s
   ).toEqual([]);
 
   // Each dashboard card has its own summary and logging link.
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(page.getByRole("link", { name: /^Pond Tank/ })).toContainText(
     "Last water change: 2 Nov 2026",
   );
@@ -245,7 +245,7 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
     /2 Nov 2026.*20% replaced/,
     /1 Oct 2026.*45% replaced/,
   ]);
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Correction Tank/ }),
   ).toContainText("Last water change: 2 Nov 2026");
@@ -287,7 +287,7 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
   await expect(page.getByRole("status")).toContainText("Water change deleted.");
   await expect(page.getByRole("status")).toBeFocused();
   await expect(page.locator("dl").first()).toContainText("1 Oct 2026");
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Correction Tank/ }),
   ).toContainText("Last water change: 1 Oct 2026");
@@ -300,7 +300,7 @@ test("corrects and deletes WaterChanges with cancellation and current summaries"
   await expect(page.locator("dl").first()).toContainText(
     "Last water changeNone yet",
   );
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Correction Tank/ }),
   ).toContainText("No water changes yet.");
@@ -369,7 +369,7 @@ test("lost correction responses refresh preloaded history and summaries without 
   await page.getByRole("link", { name: "check the log" }).click();
   await expect(log).toContainText("1 Oct 2026");
   await expect(page.locator("dl").first()).toContainText("1 Oct 2026");
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Lost correction Tank/ }),
   ).toContainText("Last water change: 1 Oct 2026");
@@ -416,7 +416,7 @@ test("lost correction responses refresh preloaded history and summaries without 
   await expect(page.locator("dl").first()).toContainText(
     "Last water changeNone yet",
   );
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(
     page.getByRole("link", { name: /^Lost correction Tank/ }),
   ).toContainText("No water changes yet.");

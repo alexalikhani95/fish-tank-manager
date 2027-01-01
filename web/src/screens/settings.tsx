@@ -4,7 +4,6 @@ import { useOutletContext } from "react-router";
 import { session, useOnline } from "../client";
 import { ApiError, type User } from "../session";
 import { Button } from "../components/ui/button";
-import { Label } from "../components/ui/label";
 import { Title } from "../components/title";
 
 type Units = Pick<User, "volumeUnit" | "temperatureUnit">;
@@ -14,17 +13,17 @@ const fields = [
     key: "volumeUnit",
     label: "Volume unit",
     options: [
-      ["L", "Litres (L)"],
-      ["usGal", "US gallons (US gal)"],
-      ["ukGal", "UK gallons (UK gal)"],
+      ["L", "Litres"],
+      ["usGal", "US gallons"],
+      ["ukGal", "UK gallons"],
     ],
   },
   {
     key: "temperatureUnit",
     label: "Temperature unit",
     options: [
-      ["C", "Celsius (°C)"],
-      ["F", "Fahrenheit (°F)"],
+      ["C", "°C"],
+      ["F", "°F"],
     ],
   },
 ] as const;
@@ -45,6 +44,7 @@ export function Settings() {
     unconfirmed ||
     units.volumeUnit !== user.volumeUnit ||
     units.temperatureUnit !== user.temperatureUnit;
+  const logout = useMutation({ mutationFn: session.signOut });
   const feedback = useRef<HTMLParagraphElement>(null);
   // isPending renders too late to stop the second click of a double-click.
   const sending = useRef(false);
@@ -77,7 +77,7 @@ export function Settings() {
     <section>
       <Title>Settings</Title>
       <form
-        className="space-y-5"
+        className="space-y-5 rounded-md bg-white p-4"
         onSubmit={(event) => {
           event.preventDefault();
           if (!online || !changed || sending.current) return;
@@ -112,25 +112,31 @@ export function Settings() {
           </p>
         )}
         {fields.map(({ key, label, options }) => (
-          <div key={key} className="space-y-2">
-            <Label htmlFor={key}>{label}</Label>
-            <select
-              id={key}
-              value={units[key]}
-              onChange={(event) => {
-                setPicked({ ...picked, [key]: event.target.value });
-                mutation.reset();
-              }}
-              disabled={mutation.isPending}
-              className="min-h-12 w-full rounded-md border border-pebble bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-deep-blue"
-            >
+          <fieldset key={key} disabled={mutation.isPending}>
+            <legend className="mb-2 text-sm font-semibold">{label}</legend>
+            <div className="flex rounded-md bg-mist p-1">
               {options.map(([value, text]) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
+                <label
+                  key={value}
+                  className="relative grid min-h-11 flex-1 place-items-center px-1 text-center text-sm font-medium has-checked:font-semibold"
+                >
+                  {/* The radio itself is the segment, behind its text. */}
+                  <input
+                    type="radio"
+                    name={key}
+                    value={value}
+                    checked={units[key] === value}
+                    onChange={() => {
+                      setPicked({ ...picked, [key]: value });
+                      mutation.reset();
+                    }}
+                    className="absolute inset-0 appearance-none rounded-md checked:border checked:border-pebble checked:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-deep-blue"
+                  />
+                  <span className="pointer-events-none relative">{text}</span>
+                </label>
               ))}
-            </select>
-          </div>
+            </div>
+          </fieldset>
         ))}
         <Button
           type="submit"
@@ -140,6 +146,25 @@ export function Settings() {
           {mutation.isPending ? "Saving…" : "Save units"}
         </Button>
       </form>
+      <div className="mt-5 space-y-4 rounded-md bg-white p-4">
+        <div>
+          <h2 className="font-sans text-sm font-semibold">Signed in as</h2>
+          <p className="break-words">{user.email}</p>
+        </div>
+        {logout.isError && (
+          <p role="alert" className="text-red">
+            Sign-out was not confirmed. Please reconnect and try again.
+          </p>
+        )}
+        <Button
+          variant="secondary"
+          onClick={() => logout.mutate()}
+          disabled={!online || logout.isPending}
+          className="min-h-12 w-full"
+        >
+          {logout.isPending ? "Signing out…" : "Sign out"}
+        </Button>
+      </div>
     </section>
   );
 }

@@ -44,6 +44,12 @@
     "Gabarito Variable", "Figtree Variable", ui-sans-serif, system-ui,
     sans-serif;
   --radius-md: 0.65rem;
+  /* The column's side padding, clear of a notch. */
+  --spacing-gutter: max(
+    1.125rem,
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
 }
 
 /* Reading colours, step 1 (low) to 5 (high). Static: they are picked by value at
@@ -89,5 +95,10 @@
   }
   a:focus-visible {
     @apply rounded outline-2 outline-offset-4 outline-deep-blue;
+  }
+  /* Focusing a control scrolls it, and the error below it, clear of the bar. */
+  main:has([data-bottom-bar])
+    :is(a, button, input, select):not([data-bottom-bar] *) {
+    scroll-margin-bottom: calc(7.5rem + env(safe-area-inset-bottom));
   }
 }
