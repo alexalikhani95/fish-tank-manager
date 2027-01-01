@@ -188,3 +188,19 @@ Nothing about what is stored changes, and the API does not change.
 - The keeper approved ahead of seeing the tickets: "approve the spec, split it into tickets and build them all". Building carries on in the same session. The merge still needs the keeper.
 
 ## Discovered
+
+- **Only our palette's Tailwind colours exist.** `bg-gray-100` or `bg-black/50` silently does nothing.
+- **Class names built at run time are never generated** (`bg-nitrate-${n}`). Use `style={{ background: "var(--color-nitrate-3)" }}`; the pH tokens are `ph-1` to `ph-5`.
+- **Links are Deep blue by default.** A link wrapping a whole card needs `text-ink`.
+- **Pale blue is for "saved" messages**; empty, offline and unavailable boxes are White.
+- **Button variants:** `primary`, `secondary`, `delete` (red outline, opens a confirmation), `destructive` (confirms it).
+- **A plain `npm install` rewrites about 90 unrelated lockfile records.** Check that diff.
+- **`BottomBar` must be the last child** of a `flex flex-1 flex-col` section. Buttons inside it need `form="<id>"`.
+- **The bar's scroll margin covers only `a`, `button`, `input` and `select`.** Add other focusable elements to that rule in the stylesheet.
+- **Full-bleed content uses `-mx-gutter`**; to touch the top, `first:-mt-4` on the section, as the sign-in form does, which leaves room for the offline message.
+- **`Title` always draws a back link unless given `action`.** The Tank banner should use `BackLink` directly to avoid two.
+- **Links that look like buttons** use `buttonClass`; round icon links use `IconLink`.
+- **`TankImage`'s `fallback` shows both for no Photo and for a failed one.** Check `tank.photoUrl` before saying it couldn't be loaded.
+- **The browser tests' `fits()` misses text overlapping inside the page.** Look at a screenshot.
+- **Put spaces outside `whitespace-nowrap` spans**, or the line cannot break there.
+- **Carried fixes:** ticket 05 gives the Trend's axes and tooltip palette colours (review-01); ticket 06 makes the back link on `/tanks/<id>/` (trailing slash) go to the Dashboard (review-02).
