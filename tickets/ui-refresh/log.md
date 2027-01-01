@@ -53,3 +53,8 @@ VERDICT pr-review-1 blockers=0 total=4 file=tickets/ui-refresh/checks/pr-review-
 naive-user · opus · 143358
 VERDICT naive-user blockers=0 total=10 file=qa/naive-user/fish-tank-manager/findings/2027-01-01.md
 note · relayed from the user's side chat: fix naive-user F2 (Back after a save reopens the form) before merging; not approval to merge
+Back fix and review points · opus · 168882 · 64720d1 90d3cd5
+PR review 2 · opus · 114510
+VERDICT pr-review-2 blockers=0 total=2 file=tickets/ui-refresh/checks/pr-review-2.md
+last fixes · sonnet · 61709 · b1e1ee7
+full suite on b1e1ee7 · all green (124 API, 26 frontend, 32 script, 92 Chromium)
