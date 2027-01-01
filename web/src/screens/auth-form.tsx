@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { session, useOnline } from "../client";
 import { ApiError } from "../session";
+import logo from "../logo.svg";
 import { TankScene } from "../components/tank-scene";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
@@ -44,9 +45,12 @@ export function AuthForm({ signup }: { signup: boolean }) {
       <div className="-mx-gutter mb-6 h-56 overflow-hidden sm:h-72 sm:rounded-b-md">
         <TankScene className="size-full" />
       </div>
-      <p className="mb-5 font-heading text-3xl font-bold tracking-tight">
-        Fish Tank Manager
-      </p>
+      <div className="mb-5 flex items-center gap-3">
+        <img src={logo} alt="" className="size-12 rounded-xl" />
+        <p className="font-heading text-3xl font-bold tracking-tight">
+          Fish Tank Manager
+        </p>
+      </div>
       <h1 ref={title} tabIndex={-1} className="mb-1 text-xl font-semibold">
         {signup ? "Create your User" : "Welcome back"}
       </h1>

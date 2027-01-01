@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => ({
       // A new worker waits until the User accepts it (UpdatePrompt) or every
       // window of the app is closed: no reload can interrupt an entry.
       registerType: "prompt",
-      includeAssets: ["apple-touch-icon.png"],
+      includeAssets: ["apple-touch-icon.png", "favicon.svg"],
       manifest: {
         name: "Fish Tank Manager",
         short_name: "Fish Tanks",
@@ -48,7 +48,7 @@ export default defineConfig(({ mode }) => ({
           { src: "icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "icon-512.png", sizes: "512x512", type: "image/png" },
           {
-            src: "icon-512.png",
+            src: "icon-maskable-512.png",
             sizes: "512x512",
             type: "image/png",
             purpose: "maskable",
