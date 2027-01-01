@@ -11,6 +11,7 @@ import {
 } from "react-router";
 import { session, useOnline } from "./client";
 import { Button } from "./components/ui/button";
+import { UpdatePrompt } from "./components/update-prompt";
 import { AuthForm } from "./screens/auth-form";
 import { Dashboard } from "./screens/dashboard";
 import { LogWaterChangeRoute } from "./screens/log-water-change";
@@ -39,6 +40,7 @@ function App() {
           You’re offline. Connect before trying again.
         </p>
       )}
+      {me.data && <UpdatePrompt />}
       {me.isPending ? (
         <p role="status">Checking your sign-in…</p>
       ) : me.isError && me.data === undefined ? (
