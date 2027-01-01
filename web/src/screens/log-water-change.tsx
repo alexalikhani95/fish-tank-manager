@@ -231,7 +231,8 @@ function WaterChangeForm({
           ) {
             sending.current = true;
             mutation.mutate(undefined, {
-              onSettled: () => {
+              // After a success this form is on its way out, and stays shut.
+              onError: () => {
                 sending.current = false;
               },
             });

@@ -78,6 +78,34 @@ for (const log of [change, waterTest]) {
     await expect(dashboard(page)).toBeVisible();
   });
 
+  test(`${log.link}: Save does nothing between its save and the move to the Tank`, async ({
+    page,
+  }) => {
+    await signIn(page);
+    const name = `Twice ${log.path} Tank`;
+    const id = await createTank(page, name, 100);
+    await page.goto("/");
+    await openTank(page, name);
+    await link(page, log.link).click();
+    await log.fill(page);
+    // Hold the browser's move back to the Tank, so the form stays after saving.
+    await page.evaluate(() => {
+      const go = history.go.bind(history);
+      history.go = (delta) =>
+        void Object.assign(window, { move: () => go(delta) });
+    });
+    let posts = 0;
+    page.on("request", (request) => {
+      if (request.method() === "POST") posts++;
+    });
+    await log.save(page);
+    await page.waitForFunction(() => "move" in window);
+    await log.save(page); // waits for the button to be enabled again
+    await page.evaluate(() => (window as unknown as { move(): void }).move());
+    await expectSaved(page, id, log.message);
+    expect(posts).toBe(1);
+  });
+
   test(`${log.link}: leaving while it saves does not move the User`, async ({
     page,
   }) => {

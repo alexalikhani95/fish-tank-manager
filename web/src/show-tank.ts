@@ -37,6 +37,8 @@ export function useShowTank() {
       // Replacing the form would leave the Tank there twice. Return to its own
       // entry instead, then replace that one, to give it the message.
       const arrive = () => {
+        // A Back pressed meanwhile can join ours and land further down.
+        if (location.pathname !== `/tanks/${tankId}`) return;
         show();
         // The browser now scrolls to where the User left the Tank, which can be
         // past the message: undo that before it is painted.
