@@ -8,6 +8,7 @@ import { TankError } from "../components/tank-error";
 import { TankPhoto } from "../components/tank-photo";
 import { Loading } from "../components/loading";
 import { Title } from "../components/title";
+import { LatestWaterTest } from "./latest-water-test";
 import { TankHistory } from "./tank-history";
 import { WaterTestTrend } from "./water-test-trend";
 
@@ -102,15 +103,8 @@ function TankDetail({ tankId }: { tankId: string }) {
             {last ? formatDayAgo(last) : "None yet"}
           </dd>
         </div>
-        <div>
-          <dt className="text-sm text-slate">Last water test</dt>
-          <dd className="m-0 text-lg">
-            {tank.data.lastWaterTestAt
-              ? formatDayAgo(tank.data.lastWaterTestAt)
-              : "None yet"}
-          </dd>
-        </div>
       </dl>
+      <LatestWaterTest tankId={tankId} temperatureUnit={user.temperatureUnit} />
       <p className="mb-6">
         <Link
           to={`/tanks/${tankId}/edit`}

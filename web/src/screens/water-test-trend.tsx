@@ -4,20 +4,26 @@ import {
   CartesianGrid,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { waterTestsQuery, type WaterTest } from "../client";
+import { waterChangesQuery, waterTestsQuery, type WaterTest } from "../client";
 import { formatDay } from "../day";
 import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
+import { readingStep } from "../reading";
 import type { User } from "../session";
 import { fromCelsius } from "../temperature";
 
 // The Parameter last picked on a Trend, kept while an edit form replaces Tank
 // detail. Opening another Tank forgets it.
 let picked: { tankId: string; parameter: Parameter } | undefined;
+
+/** The chart's times are the UTC midnights of calendar days. */
+const formatTime = (time: number) =>
+  formatDay(new Date(time).toISOString().slice(0, 10));
 
 /** Nothing until the log has loaded with a WaterTest: History says why. */
 export function WaterTestTrend({
@@ -28,6 +34,7 @@ export function WaterTestTrend({
   temperatureUnit: User["temperatureUnit"];
 }) {
   const { data: tests } = useQuery(waterTestsQuery(tankId));
+  const { data: changes = [] } = useQuery(waterChangesQuery(tankId));
   useEffect(() => {
     if (picked?.tankId !== tankId) picked = undefined;
   }, [tankId]);
@@ -35,6 +42,7 @@ export function WaterTestTrend({
   return (
     <TrendChart
       tests={tests}
+      changeDays={[...new Set(changes.map(({ at }) => at))]}
       temperatureUnit={temperatureUnit}
       initial={picked?.tankId === tankId ? picked.parameter : undefined}
       onPick={(parameter) => {
@@ -46,11 +54,14 @@ export function WaterTestTrend({
 
 function TrendChart({
   tests,
+  changeDays,
   temperatureUnit,
   initial,
   onPick,
 }: {
   tests: WaterTest[];
+  /** The days with a WaterChange, each once. */
+  changeDays: string[];
   temperatureUnit: User["temperatureUnit"];
   /** The Parameter to open on, if it still has Readings. */
   initial?: Parameter;
@@ -76,65 +87,108 @@ function TrendChart({
       ? `°${temperatureUnit}`
       : PARAMETERS[parameter].unit;
   const formatValue = (value: number) => value.toFixed(decimals);
+  // pH has no unit: its dash is noise where it is seen.
+  const shownUnit = unit === "—" ? "" : unit;
   // The shared list is newest first, including creation order on the same day.
   const points = tests
     .slice()
     .reverse()
-    .filter((test) => test.readings[parameter] !== undefined)
-    .map((test) => ({
-      at: test.at,
-      value:
-        parameter === "temperature"
-          ? fromCelsius(test.readings[parameter]!, temperatureUnit)
-          : test.readings[parameter]!,
-    }));
+    .flatMap(({ _id, at, readings }) => {
+      const stored = readings[parameter];
+      if (stored === undefined) return [];
+      const step = readingStep(parameter, stored);
+      return {
+        _id,
+        at,
+        time: Date.parse(at),
+        value:
+          parameter === "temperature"
+            ? fromCelsius(stored, temperatureUnit)
+            : stored,
+        color: step
+          ? `var(--color-${parameter}-${step})`
+          : "var(--color-deep-blue)",
+      };
+    });
+  const markers = changeDays.filter(
+    (at) => at >= points[0].at && at <= points[points.length - 1].at,
+  );
+  const axis = {
+    stroke: "var(--color-slate)",
+    tick: { fontSize: 12, fill: "var(--color-slate)" },
+  };
 
   return (
-    <section aria-label="Water test trend" className="mt-8 min-w-0">
-      <h2 className="mb-4 text-xl font-semibold">Water test trend</h2>
-      <label htmlFor="trend-parameter" className="mb-1 block font-medium">
-        Parameter
-      </label>
-      <select
-        id="trend-parameter"
-        value={parameter}
-        onChange={(event) => {
-          const parameter = event.target.value as Parameter;
-          setSelection(parameter);
-          onPick(parameter);
-        }}
-        className="mb-4 min-h-11 w-full rounded-md border border-pebble bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-deep-blue"
-      >
-        {available.map((key) => (
-          <option key={key} value={key}>
-            {PARAMETERS[key].label}
-          </option>
-        ))}
-      </select>
+    <section
+      aria-label="Water test trend"
+      className="mt-8 min-w-0 rounded-2xl bg-white p-4"
+    >
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-xl font-semibold">Trend</h2>
+        <select
+          aria-label="Parameter"
+          value={parameter}
+          onChange={(event) => {
+            const parameter = event.target.value as Parameter;
+            setSelection(parameter);
+            onPick(parameter);
+          }}
+          className="min-h-11 min-w-0 rounded-md border border-pebble bg-white px-3 text-base focus-visible:outline-2 focus-visible:outline-deep-blue"
+        >
+          {available.map((key) => (
+            <option key={key} value={key}>
+              {PARAMETERS[key].label}
+            </option>
+          ))}
+        </select>
+      </div>
       <p className="mb-2 text-sm text-slate">
-        {label} ({unit})
+        {shownUnit ? `${label} (${shownUnit})` : label}
       </p>
-      <ResponsiveContainer width="100%" height={280} minWidth={0}>
-        <LineChart data={points} margin={{ top: 12, right: 16, bottom: 8 }}>
-          <CartesianGrid stroke="var(--color-mist)" strokeDasharray="3 3" />
+      <ResponsiveContainer width="100%" height={240} minWidth={0}>
+        <LineChart data={points} margin={{ top: 12, right: 16 }}>
+          <CartesianGrid stroke="var(--color-mist)" vertical={false} />
           <XAxis
-            dataKey="at"
-            tickFormatter={formatDay}
+            {...axis}
+            dataKey="time"
+            type="number"
+            scale="time"
+            domain={["dataMin", "dataMax"]}
+            ticks={[...new Set(points.map(({ time }) => time))]}
+            tickFormatter={formatTime}
+            interval="preserveStartEnd"
             minTickGap={24}
             padding={{ left: 12, right: 12 }}
-            tick={{ fontSize: 12 }}
           />
-          <YAxis
-            tickFormatter={formatValue}
-            width={64}
-            tick={{ fontSize: 12 }}
-          />
+          <YAxis {...axis} tickFormatter={formatValue} width={48} />
+          {markers.map((at) => (
+            <ReferenceLine
+              key={at}
+              x={Date.parse(at)}
+              stroke="var(--color-deep-blue)"
+              strokeWidth={2}
+              strokeDasharray="5 4"
+            />
+          ))}
           <Tooltip
-            labelFormatter={(value) => formatDay(String(value))}
-            formatter={(value) => [
-              `${formatValue(Number(value))} ${unit}`,
-              label,
-            ]}
+            isAnimationActive={false}
+            cursor={false}
+            // Same-day Readings share a position, so the default content would
+            // show only one of them.
+            content={({ active, label: time }) =>
+              active && (
+                <div className="rounded-md border border-mist bg-white px-3 py-2 text-sm">
+                  <p className="text-slate">{formatTime(Number(time))}</p>
+                  {points
+                    .filter((point) => point.time === time)
+                    .map(({ _id, value }) => (
+                      <p key={_id} className="font-semibold">
+                        {`${formatValue(value)} ${shownUnit}`.trim()}
+                      </p>
+                    ))}
+                </div>
+              )
+            }
           />
           <Line
             dataKey="value"
@@ -143,13 +197,17 @@ function TrendChart({
             stroke="var(--color-ink)"
             strokeWidth={2}
             isAnimationActive={false}
+            // The default hover dot would cover the Reading's colour.
+            activeDot={false}
             dot={({ cx, cy, payload }) => (
               <circle
-                key={`${payload.at}-${cx}`}
+                key={payload._id}
                 cx={cx}
                 cy={cy}
                 r={5}
-                fill="var(--color-deep-blue)"
+                fill={payload.color}
+                stroke="var(--color-ink)"
+                strokeWidth={2}
                 role="img"
                 aria-label={`${formatDay(payload.at)}: ${formatValue(payload.value)} ${unit}`}
               />
@@ -157,6 +215,11 @@ function TrendChart({
           />
         </LineChart>
       </ResponsiveContainer>
+      {markers.length > 0 && (
+        <p className="mt-2 text-sm text-slate">
+          Dashed lines are water changes.
+        </p>
+      )}
     </section>
   );
 }

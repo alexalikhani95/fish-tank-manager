@@ -46,7 +46,9 @@ test("saved units reach every screen without a reload, and stored values stay", 
   await expect(log).toContainText(/25% replaced.+ \d{4}, 25 L/);
   await expect(log).toContainText("25.0 °C");
   await expect(summary).toContainText("(12 days ago)");
-  await expect(summary).toContainText("(yesterday)");
+  await expect(
+    page.getByRole("region", { name: "Latest water test" }),
+  ).toContainText("(yesterday)");
 
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await page.getByRole("link", { name: "Settings", exact: true }).click();

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   api,
   createTank,
@@ -35,7 +35,7 @@ test("WaterTests save partial Readings, preserve zero and show history and both 
   await expect(log).toContainText("after dosing");
   await expect(log).not.toContainText("Nitrate");
   await expect(
-    page.getByText("Last water test", { exact: true }).locator(".."),
+    page.getByRole("region", { name: "Latest water test" }),
   ).toContainText("2 Nov 2026");
   await expect(log.getByText("2 Nov 2026", { exact: true })).toBeVisible();
   const trend = page.getByRole("region", { name: "Water test trend" });
@@ -310,7 +310,10 @@ test("Trends retain same-day Readings in creation order, keep selection on refre
     positions.push((await point.boundingBox())!.x);
   }
   expect(positions[0]).toBeLessThan(positions[1]);
-  expect(positions[1]).toBeLessThan(positions[2]);
+  expect(positions[1]).toBe(positions[2]);
+  // Hovering a shared position shows both Readings, in the same order.
+  await points.nth(2).hover();
+  await expect(trend.getByText(/^\d+ ppm$/)).toHaveText(["10 ppm", "20 ppm"]);
   await record(id, "2026-11-03", { ammonia: 0.5, nitrate: 30 });
   await page.clock.fastForward(31_000);
   await page.evaluate(() =>
@@ -342,6 +345,130 @@ test("Trends retain same-day Readings in creation order, keep selection on refre
   await expect(points).toHaveCount(2);
   await expect(points.nth(0)).toHaveAccessibleName("2 Nov 2026: 0.25 ppm");
   await expect(points.nth(1)).toHaveAccessibleName("3 Nov 2026: 0.50 ppm");
+  expect(await fits(page)).toBe(true);
+});
+
+test("the Trend places Readings by date, coloured, with WaterChanges marked", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Marked Tank", 40);
+  const change = (at: string) =>
+    api(page, `tanks/${id}/water-changes`, "POST", { at, percent: 20 });
+  await createTest(page, id, { at: "2026-11-05", readings: { nitrate: 50 } });
+  await change("2026-11-04");
+  await page.goto(`/tanks/${id}`);
+  const trend = page.getByRole("region", { name: "Water test trend" });
+  const points = trend.getByRole("img");
+  const markers = trend.locator(".recharts-reference-line line");
+  const explanation = trend.getByText("Dashed lines are water changes.");
+  const middle = async (locator: Locator) => {
+    const { x, width } = (await locator.boundingBox())!;
+    return x + width / 2;
+  };
+  // A single Reading still draws, with no mark for a WaterChange before it.
+  await expect(points).toHaveCount(1);
+  await expect(points).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "History" }).getByRole("listitem"),
+  ).toHaveCount(2);
+  await expect(markers).toHaveCount(0);
+  await expect(explanation).toHaveCount(0);
+
+  // On the first and last days counts; outside them does not.
+  for (const at of ["05", "07", "07", "15", "16"])
+    await change(`2026-11-${at}`);
+  await createTest(page, id, { at: "2026-11-07", readings: { nitrate: 10 } });
+  await createTest(page, id, {
+    at: "2026-11-15",
+    readings: { nitrate: 90, gh: 8 },
+  });
+  await page.reload();
+  await expect(points).toHaveCount(3);
+  await expect(markers).toHaveCount(3);
+  await expect(explanation).toBeVisible();
+  const x = [];
+  for (const index of [0, 1, 2]) {
+    x.push(await middle(points.nth(index)));
+    // The water-change log is newest first.
+    expect(await middle(markers.nth(2 - index))).toBeCloseTo(x[index], 0);
+  }
+  // Two days, then eight.
+  expect((x[2] - x[1]) / (x[1] - x[0])).toBeCloseTo(4, 1);
+  const fill = (point: Locator) =>
+    point.evaluate((element) => getComputedStyle(element).fill);
+  expect(await fill(points.nth(0))).toBe("rgb(226, 87, 46)");
+  expect(await fill(points.nth(1))).toBe("rgb(246, 183, 60)");
+  // An uncoloured Parameter's points are Deep blue; its one Reading has one mark.
+  await trend.getByRole("combobox").selectOption("gh");
+  await expect(points).toHaveCount(1);
+  expect(await fill(points)).toBe("rgb(11, 95, 184)");
+  await expect(markers).toHaveCount(1);
+  expect(await middle(markers)).toBeCloseTo(await middle(points), 0);
+  expect(await fits(page)).toBe(true);
+
+  // Without the water-change log, the Trend has no marks.
+  await page.route(`**/api/v1/tanks/${id}/water-changes`, (route) =>
+    route.fulfill({ status: 503, json: {} }),
+  );
+  await page.reload();
+  await expect(
+    page.getByText("We couldn’t load the water changes."),
+  ).toBeVisible();
+  await expect(points).toHaveCount(3);
+  await expect(markers).toHaveCount(0);
+  await expect(explanation).toHaveCount(0);
+});
+
+test("Latest water test shows only the newest WaterTest's Readings", async ({
+  page,
+}) => {
+  await signIn(page);
+  const id = await createTank(page, "Latest Tank", 40);
+  const latest = page.getByRole("region", { name: "Latest water test" });
+  await page.goto(`/tanks/${id}`);
+  await expect(latest).toContainText("No water tests yet.");
+
+  await createTest(page, id, { at: "2026-11-02", readings: { nitrite: 1 } });
+  await createTest(page, id, {
+    at: "2026-11-02",
+    readings: { kh: 5, ammonia: 0, ph: 7, temperature: 24.5 },
+  });
+  await createTest(page, id, { at: "2026-10-01", readings: { gh: 8 } });
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const path = `**/api/v1/tanks/${id}/water-tests`;
+  await page.route(path, async (route) => {
+    await gate;
+    await route.fulfill({ status: 503, json: {} });
+  });
+  // Left out while the log loads and when it is unavailable.
+  await page.reload();
+  await expect(page.getByText("Loading water tests…")).toBeVisible();
+  await expect(latest).toHaveCount(0);
+  release();
+  await expect(
+    page.getByText("We couldn’t load the water tests."),
+  ).toBeVisible();
+  await expect(latest).toHaveCount(0);
+  await page.unroute(path);
+  await page.getByRole("button", { name: "Try again" }).click();
+
+  await expect(latest).toContainText(/2 Nov 2026 \(\d+ days ago\)/);
+  await expect(latest.getByRole("term")).toHaveText([
+    "Ammonia",
+    "pH",
+    "KH",
+    "Temperature",
+  ]);
+  await expect(latest.getByRole("definition")).toHaveText([
+    "0.00 ppm",
+    "7.0",
+    "5 °dH",
+    "24.5 °C",
+  ]);
   expect(await fits(page)).toBe(true);
 });
 
@@ -527,7 +654,7 @@ test("a committed but unconfirmed WaterTest refreshes cached history before chec
   await expect(log).toContainText("Nitrate: 25 ppm");
   await expect(log).toContainText("Response lost after commit");
   await expect(
-    page.getByText("Last water test", { exact: true }).locator(".."),
+    page.getByRole("region", { name: "Latest water test" }),
   ).toContainText("5 Nov 2026");
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(card).toContainText("Last water test5 Nov 2026");
@@ -622,9 +749,7 @@ test("corrects and deletes WaterTests, with current summaries and Trend", async 
   const log = page.getByRole("list", { name: "History" });
   const edit = log.getByRole("link", { name: /^Edit water test/ }).first();
   const remove = log.getByRole("button", { name: /^Delete water test/ });
-  const lastTest = page
-    .getByText("Last water test", { exact: true })
-    .locator("..");
+  const lastTest = page.getByRole("region", { name: "Latest water test" });
   await openMore(page);
   await expect(edit).toHaveAccessibleName(
     "Edit water test: 2 Nov 2026, Ammonia 0.00 ppm, Nitrate 20 ppm, pH 7.3 —, Mistyped",
@@ -760,7 +885,7 @@ test("corrects and deletes WaterTests, with current summaries and Trend", async 
     page.getByText("No water changes or water tests yet."),
   ).toBeVisible();
   await expect(trend).toHaveCount(0);
-  await expect(lastTest).toContainText("None yet");
+  await expect(lastTest).toContainText("No water tests yet.");
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(card).toContainText("Last water testNone yet");
 });
@@ -855,9 +980,7 @@ test("lost WaterTest correction responses refresh cached history and summaries w
   const card = page.getByRole("link", { name: /^Lost test correction Tank/ });
   await card.click();
   const log = page.getByRole("list", { name: "History" });
-  const lastTest = page
-    .getByText("Last water test", { exact: true })
-    .locator("..");
+  const lastTest = page.getByRole("region", { name: "Latest water test" });
   await expect(log).toContainText("Nitrate: 20 ppm");
   // The real API commits; only the response is lost, once released.
   const writes: string[] = [];
@@ -920,7 +1043,7 @@ test("lost WaterTest correction responses refresh cached history and summaries w
   await expect(
     page.getByText("No water changes or water tests yet."),
   ).toBeVisible();
-  await expect(lastTest).toContainText("None yet");
+  await expect(lastTest).toContainText("No water tests yet.");
   await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(card).toContainText("Last water testNone yet");
   expect(writes).toEqual(["PATCH", "DELETE"]);

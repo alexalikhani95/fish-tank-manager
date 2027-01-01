@@ -36,7 +36,7 @@ Things built once that will be built again. Copy the files, change what's listed
 
 ## Showing a Reading with its colour
 
-- **Copy:** the `dl` in `web/src/screens/tank-history.tsx`, with `readingStep` and `formatReading` from `web/src/reading.ts`.
+- **Copy:** the `dl` in `web/src/screens/tank-history.tsx`, with `tested`, `readingStep` and `formatReading` from `web/src/reading.ts`.
 - **Change:** the marker's size and shape.
 - **Keep:** pass the canonical value, not the displayed one. Set the colour with `style` (`var(--color-nitrate-3)`), since a class name built at run time is never generated. Always show the number beside it; the marker is hidden from assistive technology.
 

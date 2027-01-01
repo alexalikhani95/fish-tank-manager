@@ -1,4 +1,5 @@
-import { PARAMETERS, type Parameter } from "./parameters";
+import type { WaterTest } from "./client";
+import { PARAMETERS, parameterKeys, type Parameter } from "./parameters";
 import type { User } from "./session";
 import { formatTemperature } from "./temperature";
 
@@ -19,6 +20,13 @@ export function readingStep(parameter: Parameter, value: number) {
   const steps = limits[parameter];
   return steps && steps.filter((limit) => value > limit).length + 1;
 }
+
+/** The Readings a WaterTest has, in the Parameters' order. */
+export const tested = (readings: WaterTest["readings"]) =>
+  parameterKeys.flatMap((key) => {
+    const value = readings[key];
+    return value === undefined ? [] : [{ key, value }];
+  });
 
 /** A canonical value as shown: rounded, with its unit. */
 export const formatReading = (

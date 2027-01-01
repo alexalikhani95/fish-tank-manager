@@ -5,8 +5,8 @@ import { Link, useOutletContext } from "react-router";
 import { waterChangesQuery, waterTestsQuery } from "../client";
 import type { User } from "../session";
 import { mergeHistory, type HistoryEntry } from "../history";
-import { PARAMETERS, parameterKeys, type Parameter } from "../parameters";
-import { formatReading, readingStep } from "../reading";
+import { PARAMETERS, type Parameter } from "../parameters";
+import { formatReading, readingStep, tested } from "../reading";
 import { temperatureText } from "../temperature";
 import { formatDay } from "../day";
 import { formatAmount } from "../volume";
@@ -14,13 +14,6 @@ import { Unavailable } from "../components/unavailable";
 import { DeletedMessage, DeleteLogEntry } from "../components/delete-log-entry";
 import { Button } from "../components/ui/button";
 import { buttonClass } from "../components/ui/button-class";
-
-/** The Readings a WaterTest has, in the Parameters' order. */
-const tested = ({ readings }: HistoryEntry & { type: "water test" }) =>
-  parameterKeys.flatMap((key) => {
-    const value = readings[key];
-    return value === undefined ? [] : [{ key, value }];
-  });
 
 /** A Tank's WaterChanges and WaterTests in one list. */
 export function TankHistory({
@@ -47,7 +40,7 @@ export function TankHistory({
       key === "temperature"
         ? `${temperatureText(value, user.temperatureUnit)} °${user.temperatureUnit}`
         : `${value} ${PARAMETERS[key].unit}`;
-    return `${formatDay(entry.at)} — ${tested(entry)
+    return `${formatDay(entry.at)} — ${tested(entry.readings)
       .map(({ key, value }) => `${PARAMETERS[key].label} ${exact(key, value)}`)
       .join(", ")}`;
   };
@@ -139,7 +132,7 @@ function Entry({
   const isChange = entry.type === "water change";
   const summary = isChange
     ? `${entry.percent}% replaced`
-    : tested(entry)
+    : tested(entry.readings)
         .map(
           ({ key, value }) =>
             `${PARAMETERS[key].label} ${formatReading(key, value, temperatureUnit)}`,
@@ -160,7 +153,7 @@ function Entry({
         </p>
         {!isChange && (
           <dl className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-            {tested(entry).map(({ key, value }) => {
+            {tested(entry.readings).map(({ key, value }) => {
               const step = readingStep(key, value);
               return (
                 <div key={key} className="flex items-center gap-1">
