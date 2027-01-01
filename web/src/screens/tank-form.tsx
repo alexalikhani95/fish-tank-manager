@@ -1,18 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router";
-import {
-  session,
-  tankQuery,
-  refreshTankLogs,
-  refreshTanks,
-  useOnline,
-  type Tank,
-} from "../client";
+import { tankQuery, refreshTankLogs, useOnline, type Tank } from "../client";
 import { ApiError, isGone, type User } from "../session";
-import { newRow, rowId, wholeCount, type TankRow } from "../tank-rows";
-import { toLitres, volumeLabels, volumeText } from "../volume";
+import {
+  dropDraft,
+  filled,
+  keepDraft,
+  openDraft,
+  saveTank,
+  tankPatch,
+  tankValues,
+  type SaveResult,
+  type TankDraft,
+} from "../tank-draft";
+import { rowId, wholeCount, type TankRow } from "../tank-rows";
+import { volumeLabels } from "../volume";
 import { Button } from "../components/ui/button";
 import { buttonClass } from "../components/ui/button-class";
 import { BottomBar } from "../components/bottom-bar";
@@ -35,120 +39,67 @@ function EditTank({ tankId }: { tankId: string }) {
   const tank = useQuery({ ...tankQuery(tankId), refetchOnMount: "always" });
   const [opened, setOpened] = useState(false);
   if (!opened && tank.isFetchedAfterMount && tank.isSuccess) setOpened(true);
+  const gone = !opened && isGone(tank.error);
+  useEffect(() => {
+    if (gone) dropDraft(tankId);
+  }, [gone, tankId]);
   if (opened && tank.data) return <TankForm tank={tank.data} />;
   if (tank.isFetching || !tank.error) return <Loading>Loading Tank…</Loading>;
   return <TankError error={tank.error} retry={() => void tank.refetch()} />;
 }
 
-/** A completely blank row is ignored; a half-filled one is sent to validation. */
-const filled = (row: TankRow) => !!(row.name.trim() || row.count.trim());
-
-/** Creates a Tank, or edits the one given. */
+/** Creates a Tank, or edits the one given. What is typed outlasts the screen. */
 export function TankForm({ tank }: { tank?: Tank }) {
   const user = useOutletContext<User>();
   const online = useOnline();
   const navigate = useNavigate();
-  // Typed and prefilled numbers keep their unit if the preference changes meanwhile.
-  const [volumeUnit] = useState(user.volumeUnit);
-  const unit = volumeLabels[volumeUnit];
-  // Compare with the values first shown, not a later background refetch.
-  const [original] = useState(tank);
-  const [shownVolume] = useState(() =>
-    original ? volumeText(original.volumeLitres, volumeUnit) : "",
-  );
-  const [name, setName] = useState(original?.name ?? "");
-  const [volume, setVolume] = useState(shownVolume);
-  const [brand, setBrand] = useState(original?.brand ?? "");
-  const [model, setModel] = useState(original?.model ?? "");
-  const [fish, setFish] = useState(() =>
-    (original?.fish ?? []).map((row) => newRow(row.name, String(row.count))),
-  );
-  const [plants, setPlants] = useState(() =>
-    (original?.plants ?? []).map((row) => newRow(row.name)),
-  );
+  // Kept beyond this screen by keepDraft and saveTank; its unit and its original
+  // stay as they were on opening, whatever is refetched meanwhile.
+  const [form, setForm] = useState(() => openDraft(tank, user.volumeUnit));
+  const { original, fish, plants } = form;
+  const unit = volumeLabels[form.volumeUnit];
+  const edit = (change: Partial<TankDraft>) => {
+    const next = { ...form, ...change };
+    setForm(next);
+    keepDraft(next);
+  };
   const [checked, setChecked] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const feedback = useRef<HTMLDivElement>(null);
-  // The amount is in the form's volumeUnit; full-precision litres are stored, only display rounds.
-  const amount = Number(volume); // "" is 0, so it fails the same check.
-  // Converting an untouched Volume back could change what is stored.
-  const litres =
-    original && amount === Number(shownVolume)
-      ? original.volumeLitres
-      : toLitres(amount, volumeUnit);
-  const values = {
-    name: name.trim(),
-    volumeLitres: litres,
-    brand: brand.trim(),
-    model: model.trim(),
-    fish: fish.filter(filled).map((row) => ({
-      name: row.name.trim(),
-      count: Number(row.count),
-    })),
-    plants: plants.filter(filled).map((row) => ({ name: row.name.trim() })),
-  };
-  // By content: an array is never `===` another. Rows are rebuilt with the keys
-  // in one order, so that only their values can differ.
-  const same = (key: keyof typeof values) => {
-    if (!original) return false;
-    const before = {
-      ...original,
-      fish: original.fish.map(({ name, count }) => ({ name, count })),
-      plants: original.plants.map(({ name }) => ({ name })),
-    };
-    return JSON.stringify(values[key]) === JSON.stringify(before[key]);
-  };
-  // Once a save may have been recorded, the first values no longer tell us what
-  // the server holds: send every field, and never go back to a partial patch.
-  const [unconfirmed, setUnconfirmed] = useState(false);
-  const patch =
-    !original || unconfirmed
-      ? values
-      : Object.fromEntries(
-          Object.entries(values).filter(
-            ([key]) => !same(key as keyof typeof values),
-          ),
-        );
-  const changed = Object.keys(patch).length > 0;
-  // isPending renders too late to stop the second click of a double-click.
-  const sending = useRef(false);
-  const mutation = useMutation({
-    // `fish` and `plants` are the row keys in the order sent. The API names a bad
-    // row by its position there, which skips blank rows; the error must find its
-    // row, even after others are added or removed.
-    mutationFn: ({
-      body,
-    }: {
-      body: Partial<typeof values>;
-      fish: number[];
-      plants: number[];
-    }) =>
-      session.request<Tank>(original ? `tanks/${original._id}` : "tanks", {
-        method: original ? "PATCH" : "POST",
-        body: JSON.stringify(body),
-      }),
-    onSettled: async (saved, error) => {
-      // Validation errors did not write. Any other failure may have.
-      if (error instanceof ApiError && error.status === 400) return;
-      if (error) setUnconfirmed(true);
-      if (original) await refreshTankLogs(original._id);
-      else await refreshTanks();
-      if (!saved) return;
-      if (!original) session.client.setQueryData(["tanks", saved._id], saved);
-      void navigate(`/tanks/${saved._id}`, {
-        state: original && { tankSaved: true },
-      });
-    },
-  });
+  const values = tankValues(form);
+  const changed = Object.keys(tankPatch(form)).length > 0;
+  const pending = !!form.saving;
+  const [failure, setFailure] = useState<SaveResult>();
+  // Also picks up a save started before the User left and came back.
   useEffect(() => {
-    if (mutation.isError) feedback.current?.focus();
-  }, [mutation.isError]);
-  const error = mutation.error;
+    let open = true;
+    void form.saving?.then((result) => {
+      if (!open || !result) return;
+      const { saved, unconfirmed } = result;
+      if (saved)
+        void navigate(`/tanks/${saved._id}`, {
+          state: original && { tankSaved: true },
+        });
+      else {
+        setForm((form) => ({ ...form, unconfirmed, saving: undefined }));
+        setFailure(result);
+      }
+    });
+    return () => {
+      open = false;
+    };
+  }, [form.saving, original, navigate]);
+  useEffect(() => {
+    if (failure) feedback.current?.focus();
+  }, [failure]);
+  const error = failure?.error;
   const gone = !!original && isGone(error);
   const serverErrors =
     error instanceof ApiError && error.status === 400 ? error.errors : [];
   // A finite amount can still overflow in litres, e.g. 1e308 UK gal.
-  const volumeInvalid = !(amount > 0) || !Number.isFinite(litres);
+  const volumeInvalid = !(
+    values.volumeLitres > 0 && Number.isFinite(values.volumeLitres)
+  );
   // Keyed by element id, in screen order: the first invalid one gets the focus.
   const invalid: Record<string, string | false> = {
     "tank-name":
@@ -184,7 +135,7 @@ export function TankForm({ tank }: { tank?: Tank }) {
   const rowError =
     (kind: "fish" | "plants") => (row: TankRow, part: "name" | "count") =>
       fieldError(
-        `${kind}.${mutation.variables?.[kind].indexOf(row.key)}.${part}`,
+        `${kind}.${failure?.sent[kind].indexOf(row.key)}.${part}`,
         rowId(kind, row.key, part),
       );
   return (
@@ -198,24 +149,14 @@ export function TankForm({ tank }: { tank?: Tank }) {
           // Render the errors before focusing, so the field announces its error.
           flushSync(() => setChecked(true));
           if (firstInvalid) document.getElementById(firstInvalid[0])?.focus();
-          else if (online && changed && !sending.current) {
-            sending.current = true;
-            const sent = {
-              body: patch,
-              fish: fish.filter(filled).map((row) => row.key),
-              plants: plants.filter(filled).map((row) => row.key),
-            };
-            // Not after a success: the form is about to be left.
-            mutation.mutate(sent, {
-              onError: () => {
-                sending.current = false;
-              },
-            });
+          else if (online && changed && !pending) {
+            setFailure(undefined);
+            setForm(saveTank(form));
           }
         }}
         className="mb-6 space-y-5"
       >
-        {error && (
+        {!pending && (failure || form.unconfirmed) && (
           <div
             ref={feedback}
             tabIndex={-1}
@@ -246,9 +187,9 @@ export function TankForm({ tank }: { tank?: Tank }) {
         <Field
           id="tank-name"
           label="Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          disabled={mutation.isPending}
+          value={form.name}
+          onChange={(e) => edit({ name: e.target.value })}
+          disabled={pending}
           error={fieldError("name", "tank-name")}
         />
         <div className="grid grid-cols-2 items-start gap-2.5">
@@ -256,46 +197,46 @@ export function TankForm({ tank }: { tank?: Tank }) {
             id="tank-volume"
             label={`Volume (${unit})`}
             inputMode="decimal"
-            value={volume}
-            onChange={(e) => setVolume(e.target.value)}
-            disabled={mutation.isPending}
+            value={form.volume}
+            onChange={(e) => edit({ volume: e.target.value })}
+            disabled={pending}
             error={fieldError("volumeLitres", "tank-volume")}
           />
           <Field
             id="tank-brand"
             label="Brand (optional)"
-            value={brand}
-            onChange={(e) => setBrand(e.target.value)}
-            disabled={mutation.isPending}
+            value={form.brand}
+            onChange={(e) => edit({ brand: e.target.value })}
+            disabled={pending}
             error={fieldError("brand", "tank-brand")}
           />
         </div>
         <Field
           id="tank-model"
           label="Model (optional)"
-          value={model}
-          onChange={(e) => setModel(e.target.value)}
-          disabled={mutation.isPending}
+          value={form.model}
+          onChange={(e) => edit({ model: e.target.value })}
+          disabled={pending}
           error={fieldError("model", "tank-model")}
         />
         <TankRows
           kind="fish"
           rows={fish}
-          onChange={setFish}
-          disabled={mutation.isPending}
+          onChange={(fish) => edit({ fish })}
+          disabled={pending}
           error={fieldError("fish", "tank-fish")}
           rowError={rowError("fish")}
         />
         <TankRows
           kind="plants"
           rows={plants}
-          onChange={setPlants}
-          disabled={mutation.isPending}
+          onChange={(plants) => edit({ plants })}
+          disabled={pending}
           error={fieldError("plants", "tank-plants")}
           rowError={rowError("plants")}
         />
       </form>
-      {tank && !mutation.isPending && (
+      {tank && !pending && (
         <Button
           type="button"
           variant="delete"
@@ -342,9 +283,10 @@ export function TankForm({ tank }: { tank?: Tank }) {
         </DeleteDialog>
       )}
       <BottomBar>
-        {tank && !mutation.isPending && (
+        {!pending && (
           <Link
-            to={`/tanks/${tank._id}`}
+            to={tank ? `/tanks/${tank._id}` : "/"}
+            onClick={() => dropDraft(tank?._id)}
             className={buttonClass("secondary", "min-h-12")}
           >
             Cancel
@@ -353,14 +295,10 @@ export function TankForm({ tank }: { tank?: Tank }) {
         <Button
           type="submit"
           form="tank-form"
-          disabled={!online || mutation.isPending || !changed || gone}
+          disabled={!online || pending || !changed || gone}
           className="min-h-12 flex-1"
         >
-          {mutation.isPending
-            ? "Saving…"
-            : original
-              ? "Save Tank"
-              : "Create Tank"}
+          {pending ? "Saving…" : original ? "Save Tank" : "Create Tank"}
         </Button>
       </BottomBar>
     </section>

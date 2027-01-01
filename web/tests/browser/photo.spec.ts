@@ -1,8 +1,9 @@
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import {
   api,
   createTank,
   email,
+  hold,
   openInApp,
   password,
   signIn,
@@ -136,25 +137,6 @@ const unreadable = {
   mimeType: "image/heic",
   buffer: Buffer.from("not a picture"),
 };
-
-/** Hold matching requests until released, then let `finish` answer them. */
-async function hold(
-  page: Page,
-  url: string,
-  method: string,
-  finish: (route: Route) => Promise<void>,
-) {
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(url, async (route) => {
-    if (route.request().method() !== method) return route.fallback();
-    await gate;
-    await finish(route);
-  });
-  return release;
-}
 
 test("a Photo is re-encoded upright, shown, replaced and deleted", async ({
   page,

@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
 
 // One User per browser suite: sign-up closes after the first (ADR-0010).
 export const email = "browser@example.com";
@@ -99,4 +99,23 @@ export async function refocus(page: Page, path: string) {
     document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
   );
   await (await refetched).finished();
+}
+
+/** Hold matching requests until released, then let `finish` answer them. */
+export async function hold(
+  page: Page,
+  url: string,
+  method: string,
+  finish: (route: Route) => Promise<void>,
+) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(url, async (route) => {
+    if (route.request().method() !== method) return route.fallback();
+    await gate;
+    await finish(route);
+  });
+  return release;
 }

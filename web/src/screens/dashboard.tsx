@@ -9,6 +9,7 @@ import {
 import { Link, useLocation, useOutletContext } from "react-router";
 import { refreshTanks, session, type Tank } from "../client";
 import type { User } from "../session";
+import { dropDraft } from "../tank-draft";
 import { formatVolume } from "../volume";
 import { DayAgo } from "../components/day-ago";
 import { IconLink } from "../components/icon-link";
@@ -39,6 +40,7 @@ export function Dashboard() {
     if (!removed) return;
     // Here, not where it was deleted: a screen still showing the Tank would refetch it.
     session.client.removeQueries({ queryKey: ["tanks", removed.id] });
+    dropDraft(removed.id);
     void refreshTanks();
   }, [removed]);
   // The cached list may still hold it until that refresh arrives.

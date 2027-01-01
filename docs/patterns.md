@@ -42,9 +42,15 @@ Things built once that will be built again. Copy the files, change what's listed
 
 ## Edit form that sends only what changed
 
-- **Copy:** `web/src/screens/tank-form.tsx` (`same`, `patch`, `unconfirmed`) and the exact-body tests in `web/tests/browser/tank-edit.spec.ts`.
+- **Copy:** `web/src/screens/tank-form.tsx` and `web/src/tank-draft.ts` (`changes`, `tankPatch`, `unconfirmed`) and the exact-body tests in `web/tests/browser/tank-edit.spec.ts`.
 - **Change:** `values` and the fields. A list needs its own rows, as in `web/src/components/tank-rows.tsx`.
 - **Keep:** open only from a fetch since mount; send every field after an unconfirmed save; keep the exact stored number when a converted one was not touched.
+
+## Form that keeps what was typed
+
+- **Copy:** `web/src/tank-draft.ts`, its use in `web/src/screens/tank-form.tsx`, and the draft tests at the end of `web/tests/browser/tank-edit.spec.ts`.
+- **Change:** the draft's fields, `tankValues` and the request.
+- **Keep:** `gcTime: Infinity`, since an entry without an observer expires; a key outside `['tanks', tankId]`, whose refresh would try to fetch it, dropped by hand on deletion; no write once `['me']` is empty; and the check that the draft still holds this save's promise before recording how it ended.
 
 ## Work that must outlive its screen
 

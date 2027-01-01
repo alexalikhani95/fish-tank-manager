@@ -93,3 +93,9 @@ Implemented, reviewed and tested in PR #23. Deployed in `06dcafe`.
 | Photo                        | Storage routes and screens: add, replace, delete, shown on Tank detail and the Dashboard. Tested against the S3 stand-in, never real S3.                                                                                   | 2026-12-30    |
 | Local checks                 | Node 24.11.1/macOS arm64, isolated Docker MongoDB 8 on loopback 27039. Format, lint, typecheck, 124 API tests, 18 frontend tests, frontend production build, 55 Chromium checks, 32 script tests and the status gate pass. | 2026-12-30    |
 | Release / device             | Deployed; see Prod verification. The keeper’s phone check, including a HEIC picture, is pending.                                                                                                                           | 2026-12-30    |
+
+## UI refresh
+
+| Area             | State                                                                                                                                                                                          | Last verified |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Tank form drafts | Add Tank and each Tank's edit form keep what was typed until it is saved, cancelled, or the User is signed out; a reload loses it. Checked in Chromium against the built PWA and the real API. | 2027-01-01    |
